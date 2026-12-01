@@ -5,28 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e2c">
   <title>Hoe heet jij? – [SITE-NAAM]</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16.png">
+  <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+  <link rel="manifest" href="favicon/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Speel met Sterren">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="leerling" data-pagina="naam">
   <main class="kolom">
     <h1>Hoe heet jij?</h1>
-    <p>Vul je voornaam in. Heeft een klasgenoot dezelfde voornaam? Zet er dan de eerste letter van je achternaam achter, bijvoorbeeld "Sanne V."</p>
+    <p>Vul alleen je voornaam in. Je achternaam heb je niet nodig.</p>
 
     <form id="naam-formulier" class="paneel" novalidate>
-      <label class="stap-label" for="naam">Je naam</label>
+      <label class="stap-label" for="naam">Je voornaam</label>
       <input
         id="naam"
         name="naam"
         class="veld"
         type="text"
-        maxlength="30"
+        maxlength="20"
         autocomplete="off"
         autocapitalize="words"
         spellcheck="false"
         aria-describedby="naam-fout"
       >
+      <div id="initialen-blok" class="blok-ruimte" hidden>
+        <label class="stap-label" for="initialen">Eerste letter van je achternaam</label>
+        <input
+          id="initialen"
+          name="initialen"
+          class="veld"
+          type="text"
+          maxlength="3"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        >
+        <p class="hint">Alleen de eerste letter. Je hele achternaam hoef je niet op te schrijven.</p>
+      </div>
       <p id="naam-fout" class="melding fout" role="alert" hidden></p>
-      <div class="knoppen" style="margin-top: 1.25rem">
+      <div class="knoppen knoppen-ruimte">
         <button type="submit" class="knop knop-groot">Naar de lessen</button>
       </div>
     </form>
@@ -34,8 +57,11 @@
     <p><a class="tekstlink" href="index.html">Terug naar de code</a></p>
   </main>
 
+  <script src="js/offline.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/lessen-manifest.js"></script>
+  <script src="js/leerling-voortgang.js"></script>
   <script src="js/student.js"></script>
 </body>
 </html>

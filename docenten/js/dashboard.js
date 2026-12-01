@@ -23,12 +23,14 @@
   };
 
   const initKop = (sessie) => {
-    document.getElementById('docent-email').textContent = sessie.user.email ?? '';
+    document.getElementById('docent-email').textContent = sessie.user.email || '';
     document.getElementById('uitlog-knop').addEventListener('click', async () => {
       await db.auth.signOut();
       location.href = 'login.html';
     });
   };
+
+  const verzendKnop = (event, formulier) => event.submitter || formulier.querySelector('button[type="submit"]');
 
   const zetMelding = (node, tekst, soort = '') => {
     node.textContent = tekst;
@@ -44,9 +46,83 @@
     );
   };
 
+  const datum = (iso) => new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+
+  const tijd = (seconden) =>
+    seconden === null || seconden === undefined
+      ? ''
+      : `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
+
+  const modal = ({ titel, tekst, invoer, bevestigTekst, gevaar = false }) =>
+    new Promise((klaar) => {
+      const vorigeFocus = document.activeElement;
+      const veld = invoer
+        ? el('input', { id: 'modal-veld', class: 'veld', type: 'text', maxlength: '120', value: invoer.waarde })
+        : null;
+      const annuleer = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Annuleren');
+      const bevestig = el('button', { class: `knop${gevaar ? ' knop-gevaar' : ''}`, type: 'button' }, bevestigTekst);
+      const dialoog = el(
+        'div',
+        { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-titel' },
+        el('h2', { id: 'modal-titel' }, titel),
+        el('p', {}, tekst),
+        ...(veld ? [el('label', { class: 'visueel-verborgen', for: 'modal-veld' }, invoer.label), veld] : []),
+        el('div', { class: 'modal-knoppen' }, annuleer, bevestig),
+      );
+      const achtergrond = el('div', { class: 'modal-achtergrond' }, dialoog);
+
+      const sluit = (resultaat) => {
+        document.removeEventListener('keydown', toets);
+        achtergrond.remove();
+        if (vorigeFocus && vorigeFocus.focus) vorigeFocus.focus();
+        klaar(resultaat);
+      };
+
+      const toets = (event) => {
+        if (event.key === 'Escape') {
+          sluit(null);
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        const items = Array.prototype.slice.call(dialoog.querySelectorAll('button, input'));
+        const eerste = items[0];
+        const laatste = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === eerste) {
+          event.preventDefault();
+          laatste.focus();
+        } else if (!event.shiftKey && document.activeElement === laatste) {
+          event.preventDefault();
+          eerste.focus();
+        }
+      };
+
+      annuleer.addEventListener('click', () => sluit(null));
+      bevestig.addEventListener('click', () => {
+        if (!veld) {
+          sluit(true);
+          return;
+        }
+        const waarde = veld.value.trim();
+        if (!waarde) {
+          veld.setAttribute('aria-invalid', 'true');
+          veld.focus();
+          return;
+        }
+        sluit(waarde);
+      });
+      achtergrond.addEventListener('click', (event) => {
+        if (event.target === achtergrond) sluit(null);
+      });
+
+      document.addEventListener('keydown', toets);
+      document.body.append(achtergrond);
+      (veld || bevestig).focus();
+      if (veld) veld.select();
+    });
+
   const authFout = (error) => {
     console.error('Inloggen mislukt:', error);
-    const tekst = (error.message ?? '').toLowerCase();
+    const tekst = (error.message || '').toLowerCase();
     if (tekst.includes('api key') || tekst.includes('apikey')) return 'De sleutel in js/supabase-client.js klopt niet of ontbreekt.';
     if (tekst.includes('failed to fetch') || tekst.includes('networkerror')) return 'Er is geen verbinding met Supabase. Controleer de URL in js/supabase-client.js.';
     if (tekst.includes('provider is not enabled') || tekst.includes('unsupported provider')) return 'Dit type inloggen is nog niet aangezet in Supabase.';
@@ -67,6 +143,18 @@
 
     const doel = new URL('dashboard.html', location.href).href;
     const melding = document.getElementById('login-melding');
+    const inlogWeergave = document.getElementById('inlog-weergave');
+    const aanmaakWeergave = document.getElementById('aanmaak-weergave');
+
+    const wissel = (naarAanmaken) => {
+      inlogWeergave.hidden = naarAanmaken;
+      aanmaakWeergave.hidden = !naarAanmaken;
+      zetMelding(melding, '');
+      document.getElementById(naarAanmaken ? 'aanmaak-email' : 'inlog-email').focus();
+    };
+
+    document.getElementById('naar-aanmaken').addEventListener('click', () => wissel(true));
+    document.getElementById('naar-inloggen').addEventListener('click', () => wissel(false));
 
     document.querySelectorAll('[data-provider]').forEach((knop) => {
       knop.addEventListener('click', async () => {
@@ -76,7 +164,7 @@
           provider: knop.dataset.provider,
           options: { redirectTo: doel, skipBrowserRedirect: true },
         });
-        if (error || !data?.url) {
+        if (error || !data || !data.url) {
           knop.disabled = false;
           zetMelding(melding, error ? authFout(error) : ALGEMENE_FOUT, 'fout');
           return;
@@ -87,7 +175,8 @@
       });
     });
 
-    document.getElementById('inlog-formulier').addEventListener('submit', async (event) => {
+    const inlogFormulier = document.getElementById('inlog-formulier');
+    inlogFormulier.addEventListener('submit', async (event) => {
       event.preventDefault();
       const email = document.getElementById('inlog-email').value.trim();
       const wachtwoord = document.getElementById('inlog-wachtwoord').value;
@@ -96,7 +185,7 @@
         return;
       }
 
-      const knop = event.submitter;
+      const knop = verzendKnop(event, inlogFormulier);
       knop.disabled = true;
       const { error } = await db.auth.signInWithPassword({ email, password: wachtwoord });
       knop.disabled = false;
@@ -108,7 +197,8 @@
       location.href = 'dashboard.html';
     });
 
-    document.getElementById('aanmaak-formulier').addEventListener('submit', async (event) => {
+    const aanmaakFormulier = document.getElementById('aanmaak-formulier');
+    aanmaakFormulier.addEventListener('submit', async (event) => {
       event.preventDefault();
       const email = document.getElementById('aanmaak-email').value.trim();
       const wachtwoord = document.getElementById('aanmaak-wachtwoord').value;
@@ -121,7 +211,7 @@
         return;
       }
 
-      const knop = event.submitter;
+      const knop = verzendKnop(event, aanmaakFormulier);
       knop.disabled = true;
       const { data, error } = await db.auth.signUp({
         email,
@@ -134,7 +224,7 @@
         zetMelding(melding, authFout(error), 'fout');
         return;
       }
-      if (data.user?.identities?.length === 0) {
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
         zetMelding(melding, 'Er bestaat al een account met dit e-mailadres.', 'fout');
         return;
       }
@@ -146,15 +236,66 @@
     });
   };
 
-  const klasKaart = (klas, opnieuwLaden) => {
-    const aantal = klas.students?.[0]?.count ?? 0;
+  const sectiePaneel = (klas, rijen) => {
     const melding = el('p', { class: 'melding', role: 'status', hidden: true });
+
+    const lessen = LESSEN.map((les) =>
+      el(
+        'div',
+        {},
+        el('h4', { style: 'margin: 0.75rem 0 0.25rem' }, `Les ${les.nummer}: ${les.titel}`),
+        el(
+          'ul',
+          { class: 'sectie-lijst' },
+          ...les.secties.map((sectie, positie) => {
+            const sleutel = `${les.nummer}/${sectie.slug}`;
+            const open = rijen.has(sleutel) ? rijen.get(sleutel) : positie === 0;
+            const vak = el('input', { type: 'checkbox', checked: open });
+            vak.addEventListener('change', async () => {
+              vak.disabled = true;
+              const { error } = await db.rpc('set_section_access', {
+                p_class_id: klas.id,
+                p_lesson_number: les.nummer,
+                p_section_slug: sectie.slug,
+                p_open: vak.checked,
+              });
+              vak.disabled = false;
+              if (error) {
+                vak.checked = !vak.checked;
+                zetMelding(melding, 'Opslaan is niet gelukt. Probeer het opnieuw.', 'fout');
+                return;
+              }
+              rijen.set(sleutel, vak.checked);
+              zetMelding(melding, `${sectie.titel}: ${vak.checked ? 'open' : 'gesloten'} voor deze klas.`, 'succes');
+            });
+            return el('li', {}, el('label', { class: 'schakelaar' }, vak, el('span', {}, `${positie + 1}. ${sectie.titel}`)));
+          }),
+        ),
+      ),
+    );
+
+    return el(
+      'details',
+      { class: 'sectie-paneel' },
+      el('summary', {}, 'Onderdelen openen en sluiten'),
+      el('p', { class: 'hint' }, 'Leerlingen zien alleen de onderdelen die hier open staan. Standaard is alleen het eerste onderdeel open.'),
+      ...lessen,
+      melding,
+    );
+  };
+
+  const klasKaart = (klas, rijen, opnieuwLaden) => {
+    const aantal = (klas.students && klas.students[0] && klas.students[0].count) || 0;
+    const melding = el('p', { class: 'melding', role: 'status', hidden: true });
+    const naamKop = el('h3', {}, klas.name);
     const codeVeld = el('span', { class: 'code-groot' }, klas.code);
     const kopieerKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Kopieer code');
     const selectId = `toegang-${klas.id}`;
     const select = el('select', { id: selectId, class: 'veld' });
     toegangOpties(select, klas.access_level);
     const nieuweCodeKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Nieuwe code genereren');
+    const hernoemKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Naam wijzigen');
+    const verwijderKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Klas verwijderen');
 
     kopieerKnop.addEventListener('click', async () => {
       try {
@@ -163,7 +304,8 @@
         setTimeout(() => {
           kopieerKnop.textContent = 'Kopieer code';
         }, 2000);
-      } catch {
+      } catch (fout) {
+        void fout;
         zetMelding(melding, 'Kopiëren lukt niet. Selecteer de code en kopieer hem zelf.', 'fout');
       }
     });
@@ -177,7 +319,7 @@
         .select('id');
       select.disabled = false;
 
-      if (error || !data?.length) {
+      if (error || !data || !data.length) {
         zetMelding(melding, 'Opslaan is niet gelukt. Probeer het opnieuw.', 'fout');
         select.value = klas.access_level;
         return;
@@ -187,9 +329,11 @@
     });
 
     nieuweCodeKnop.addEventListener('click', async () => {
-      const zeker = confirm(
-        'Weet je het zeker? De oude code werkt daarna niet meer. Leerlingen die al zijn aangemeld, blijven in de klas.',
-      );
+      const zeker = await modal({
+        titel: 'Nieuwe code genereren?',
+        tekst: `De oude code van klas ${klas.name} werkt daarna niet meer. Leerlingen die al zijn aangemeld, blijven in de klas.`,
+        bevestigTekst: 'Nieuwe code maken',
+      });
       if (!zeker) return;
 
       nieuweCodeKnop.disabled = true;
@@ -204,20 +348,58 @@
       zetMelding(melding, 'Nieuwe code gemaakt. Geef deze aan je leerlingen.', 'succes');
     });
 
+    hernoemKnop.addEventListener('click', async () => {
+      const nieuweNaam = await modal({
+        titel: 'Klas hernoemen',
+        tekst: `Geef klas ${klas.name} een nieuwe naam. De klascode blijft hetzelfde.`,
+        invoer: { waarde: klas.name, label: 'Nieuwe naam van de klas' },
+        bevestigTekst: 'Hernoemen',
+      });
+      if (!nieuweNaam || nieuweNaam === klas.name) return;
+
+      const { data, error } = await db.from('classes').update({ name: nieuweNaam }).eq('id', klas.id).select('id');
+      if (error || !data || !data.length) {
+        zetMelding(melding, 'Hernoemen is niet gelukt. Probeer het opnieuw.', 'fout');
+        return;
+      }
+      klas.name = nieuweNaam;
+      naamKop.textContent = nieuweNaam;
+      zetMelding(melding, 'Naam opgeslagen.', 'succes');
+    });
+
+    verwijderKnop.addEventListener('click', async () => {
+      const zeker = await modal({
+        titel: 'Klas verwijderen?',
+        tekst: `Weet je zeker dat je klas ${klas.name} wilt verwijderen? Hiermee verdwijnen ook alle leerlingen en resultaten. Na 30 dagen wordt alles definitief gewist. De klascode werkt direct niet meer.`,
+        bevestigTekst: 'Verwijderen',
+        gevaar: true,
+      });
+      if (!zeker) return;
+
+      const { error } = await db.rpc('delete_class', { p_class_id: klas.id });
+      if (error) {
+        zetMelding(melding, 'Verwijderen is niet gelukt. Probeer het opnieuw.', 'fout');
+        return;
+      }
+      await opnieuwLaden();
+    });
+
     return el(
       'article',
       { class: 'kaart' },
-      el('h3', {}, klas.name),
-      el('p', { class: 'klas-meta' }, `${aantal} ${aantal === 1 ? 'leerling' : 'leerlingen'} aangemeld`),
+      el('div', { class: 'klas-kop' }, el('div', {}, naamKop, el('p', { class: 'klas-meta' }, `${aantal} ${aantal === 1 ? 'leerling' : 'leerlingen'} aangemeld`))),
       el('div', { class: 'code-blok' }, codeVeld, kopieerKnop),
       el('p', { class: 'hint' }, 'Geef deze code aan je leerlingen; hiermee loggen ze in tijdens de les.'),
       el('label', { class: 'veldlabel', for: selectId }, 'Toegang'),
       select,
+      sectiePaneel(klas, rijen),
       el(
         'div',
         { class: 'acties' },
         nieuweCodeKnop,
+        hernoemKnop,
         el('a', { class: 'knop knop-secundair', href: `voortgang.html?klas=${klas.id}` }, 'Voortgang bekijken'),
+        verwijderKnop,
       ),
       melding,
     );
@@ -237,21 +419,30 @@
     toegangOpties(toegangVeld, 'lesson1');
 
     const laden = async () => {
-      const { data, error } = await db
-        .from('classes')
-        .select('id, name, code, access_level, created_at, students(count)')
-        .order('created_at', { ascending: false });
+      const [klassen, toegang] = await Promise.all([
+        db
+          .from('classes')
+          .select('id, name, code, access_level, created_at, students(count)')
+          .order('created_at', { ascending: false }),
+        db.from('section_access').select('class_id, lesson_number, section_slug, is_open'),
+      ]);
 
-      if (error) {
+      if (klassen.error || toegang.error) {
         lijst.replaceChildren();
         status.textContent = ALGEMENE_FOUT;
         status.className = 'melding fout';
         return;
       }
 
+      const perKlas = {};
+      toegang.data.forEach((rij) => {
+        if (!perKlas[rij.class_id]) perKlas[rij.class_id] = new Map();
+        perKlas[rij.class_id].set(`${rij.lesson_number}/${rij.section_slug}`, rij.is_open);
+      });
+
       status.className = 'melding';
-      status.textContent = data.length ? '' : 'Je hebt nog geen klassen. Maak hierboven je eerste klas aan.';
-      lijst.replaceChildren(...data.map((klas) => klasKaart(klas, laden)));
+      status.textContent = klassen.data.length ? '' : 'Je hebt nog geen klassen. Maak hierboven je eerste klas aan.';
+      lijst.replaceChildren(...klassen.data.map((klas) => klasKaart(klas, perKlas[klas.id] || new Map(), laden)));
     };
 
     formulier.addEventListener('submit', async (event) => {
@@ -263,7 +454,7 @@
         return;
       }
 
-      const knop = event.submitter;
+      const knop = verzendKnop(event, formulier);
       knop.disabled = true;
       const { data, error } = await db.rpc('create_class', {
         p_name: naam,
@@ -284,33 +475,88 @@
     await laden();
   };
 
-  const datum = (iso) => new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+  const groepeerPerLes = (resultaten) => {
+    const groepen = {};
+    resultaten.forEach((resultaat) => {
+      if (!groepen[resultaat.lesson_number]) groepen[resultaat.lesson_number] = [];
+      groepen[resultaat.lesson_number].push(resultaat);
+    });
+    return groepen;
+  };
 
-  const resultatenDetail = (resultaten) => {
-    if (!resultaten.length) return el('p', { class: 'melding', style: 'margin: 0' }, 'Nog geen spelresultaten.');
+  const lesStatus = (leerling) => {
+    const bekeken = new Set((leerling.viewed_pages || []).map((rij) => rij.page_key));
+    const afgerond = leerling.lesson_completion || [];
+    return LESSEN.map((les) => {
+      const gedaan = les.secties.filter((sectie) => bekeken.has(`les${les.nummer}/${sectie.slug}`)).length;
+      const rij = afgerond.find((item) => item.lesson_number === les.nummer);
+      return { les, gedaan, totaal: les.secties.length, afgerond: rij, bekeken };
+    });
+  };
 
-    const perLes = Map.groupBy(resultaten, (resultaat) => resultaat.lesson_number);
-    return el(
-      'div',
-      {},
-      ...[...perLes.keys()].sort().flatMap((les) => [
-        el('h4', { style: 'margin: 0.5rem 0 0.25rem' }, `Les ${les}`),
+  const lesSamenvatting = (leerling) => {
+    const regels = lesStatus(leerling).map(({ les, gedaan, totaal, afgerond }) => {
+      if (afgerond && gedaan >= totaal) return `Les ${les.nummer}: afgerond`;
+      if (afgerond) return `Les ${les.nummer}: ${gedaan} van ${totaal} (open onderdelen afgerond)`;
+      if (gedaan) return `Les ${les.nummer}: bezig (${gedaan} van ${totaal})`;
+      return `Les ${les.nummer}: –`;
+    });
+    return el('div', {}, ...regels.map((regel) => el('div', {}, regel)));
+  };
+
+  const resultatenDetail = (leerling) => {
+    const resultaten = leerling.game_results || [];
+    const delen = [];
+
+    lesStatus(leerling).forEach(({ les, gedaan, totaal, bekeken }) => {
+      delen.push(
+        el('h4', { style: 'margin: 0.5rem 0 0.25rem' }, `Les ${les.nummer}: ${les.titel} (${gedaan} van ${totaal} onderdelen bekeken)`),
         el(
           'ul',
-          { style: 'margin: 0 0 0.5rem' },
-          ...perLes
-            .get(les)
-            .sort((a, b) => a.created_at.localeCompare(b.created_at))
-            .map((resultaat) =>
-              el('li', {}, `${resultaat.game_id}: ${resultaat.score} van ${resultaat.max_score} (${datum(resultaat.created_at)})`),
-            ),
+          { class: 'les-voortgang' },
+          ...les.secties.map((sectie) =>
+            el('li', {}, `${bekeken.has(`les${les.nummer}/${sectie.slug}`) ? '✓' : '○'} ${sectie.titel}`),
+          ),
         ),
-      ]),
-    );
+      );
+    });
+
+    delen.push(el('h4', { style: 'margin: 0.5rem 0 0.25rem' }, 'Spelresultaten'));
+
+    if (!resultaten.length) {
+      delen.push(el('p', { class: 'melding', style: 'margin: 0' }, 'Nog geen spelresultaten.'));
+      return el('div', {}, ...delen);
+    }
+
+    const groepen = groepeerPerLes(resultaten);
+    Object.keys(groepen)
+      .sort((a, b) => Number(a) - Number(b))
+      .forEach((les) => {
+        delen.push(
+          el('h5', { style: 'margin: 0.5rem 0 0.25rem' }, `Les ${les}`),
+          el(
+            'ul',
+            { class: 'les-voortgang' },
+            ...groepen[les]
+              .slice()
+              .sort((a, b) => a.created_at.localeCompare(b.created_at))
+              .map((resultaat) => {
+                const duur = tijd(resultaat.duration_seconds);
+                return el(
+                  'li',
+                  {},
+                  `${resultaat.game_id}: ${resultaat.score} van ${resultaat.max_score}${duur ? `, tijd ${duur}` : ''} (${datum(resultaat.created_at)})`,
+                );
+              }),
+          ),
+        );
+      });
+
+    return el('div', {}, ...delen);
   };
 
   const leerlingRijen = (leerling) => {
-    const resultaten = leerling.game_results ?? [];
+    const resultaten = leerling.game_results || [];
     const score = resultaten.reduce((som, resultaat) => som + resultaat.score, 0);
     const maximum = resultaten.reduce((som, resultaat) => som + resultaat.max_score, 0);
     const gemiddelde = maximum ? `${Math.round((score / maximum) * 100)}%` : '–';
@@ -321,7 +567,7 @@
       { class: 'tabel-knop', type: 'button', 'aria-expanded': 'false', 'aria-controls': detailId },
       leerling.name,
     );
-    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '4' }, resultatenDetail(resultaten)));
+    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '5' }, resultatenDetail(leerling)));
 
     knop.addEventListener('click', () => {
       const open = knop.getAttribute('aria-expanded') === 'true';
@@ -335,6 +581,7 @@
         {},
         el('td', {}, knop),
         el('td', {}, datum(leerling.created_at)),
+        el('td', {}, lesSamenvatting(leerling)),
         el('td', {}, String(resultaten.length)),
         el('td', {}, gemiddelde),
       ),
@@ -377,7 +624,9 @@
 
       const { data, error: fout } = await db
         .from('students')
-        .select('id, name, created_at, game_results(id, lesson_number, game_id, score, max_score, created_at)')
+        .select(
+          'id, name, created_at, game_results(id, lesson_number, game_id, score, max_score, duration_seconds, created_at), lesson_completion(lesson_number, sections_done, sections_total, completed_at), viewed_pages(page_key)',
+        )
         .eq('class_id', klasId)
         .order('name');
 
@@ -392,6 +641,11 @@
         inhoud.replaceChildren(el('p', { class: 'melding' }, 'Er hebben zich nog geen leerlingen aangemeld in deze klas.'));
         return;
       }
+
+      const rijen = [];
+      data.forEach((leerling) => {
+        leerlingRijen(leerling).forEach((rij) => rijen.push(rij));
+      });
 
       inhoud.replaceChildren(
         el('p', { class: 'klas-meta' }, `${data.length} ${data.length === 1 ? 'leerling' : 'leerlingen'} aangemeld`),
@@ -409,11 +663,12 @@
                 {},
                 el('th', { scope: 'col' }, 'Leerling'),
                 el('th', { scope: 'col' }, 'Aangemeld'),
+                el('th', { scope: 'col' }, 'Les afgerond'),
                 el('th', { scope: 'col' }, 'Spelresultaten'),
                 el('th', { scope: 'col' }, 'Gemiddelde score'),
               ),
             ),
-            el('tbody', {}, ...data.flatMap(leerlingRijen)),
+            el('tbody', {}, ...rijen),
           ),
         ),
       );
@@ -459,7 +714,7 @@
         return;
       }
 
-      const knop = event.submitter;
+      const knop = verzendKnop(event, formulier);
       knop.disabled = true;
       const { data, error } = await db
         .from('lesson_content')
@@ -468,7 +723,7 @@
         .select('lesson_number');
       knop.disabled = false;
 
-      if (error || !data?.length) {
+      if (error || !data || !data.length) {
         zetMelding(melding, 'Opslaan is niet gelukt. Alleen de beheerder mag lessen aanpassen.', 'fout');
         return;
       }
@@ -515,5 +770,6 @@
     uitleg: initUitleg,
   };
 
-  paginas[pagina]?.();
+  const start = paginas[pagina];
+  if (start) start();
 })();

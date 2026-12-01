@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e2c">
   <title>[SITE-NAAM] – Ontdek de ruimte</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16.png">
+  <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+  <link rel="manifest" href="favicon/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Speel met Sterren">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="leerling welkom" data-pagina="index">
@@ -26,18 +35,18 @@
           autocapitalize="characters"
           autocorrect="off"
           spellcheck="false"
-          placeholder="Klascode"
+          placeholder="Vul hier de code in"
           aria-describedby="code-fout"
         >
         <p id="code-fout" class="melding fout" role="alert" hidden></p>
-        <div class="knoppen" style="margin-top: 1.25rem">
+        <div class="knoppen knoppen-ruimte">
           <button type="submit" class="knop knop-groot">Start</button>
         </div>
       </form>
     </section>
 
     <section id="bevestig-stap" class="paneel" aria-live="polite" hidden>
-      <p class="stap-label" style="margin-bottom: 0">Is dit jouw klas?</p>
+      <p class="stap-label stap-label-los">Is dit jouw klas?</p>
       <p id="klas-naam" class="klas-naam"></p>
       <div class="knoppen">
         <button id="bevestig-knop" type="button" class="knop knop-groot">Ja, dit is mijn klas</button>
@@ -45,9 +54,52 @@
       </div>
     </section>
 
+    <section id="terug-stap" class="paneel" hidden>
+      <form id="terug-formulier" novalidate>
+        <p class="stap-label">Ik was al eerder bezig</p>
+        <label class="veldlabel" for="terug-code">Code van je klas</label>
+        <input
+          id="terug-code"
+          class="veld code-veld"
+          type="text"
+          inputmode="text"
+          maxlength="6"
+          autocomplete="off"
+          autocapitalize="characters"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="Vul hier de code in"
+        >
+        <label class="veldlabel veldlabel-ruimte" for="terug-naam">Je voornaam</label>
+        <input
+          id="terug-naam"
+          class="veld"
+          type="text"
+          maxlength="20"
+          autocomplete="off"
+          autocapitalize="words"
+          spellcheck="false"
+          placeholder="Je voornaam"
+        >
+        <p id="terug-fout" class="melding fout" role="alert" hidden></p>
+        <div id="terug-kiezen" class="blok-ruimte" hidden>
+          <p class="stap-label">In jouw klas zitten meer kinderen met deze voornaam. Wie ben jij?</p>
+          <div id="terug-opties" class="knoppen"></div>
+        </div>
+        <div id="terug-niet-gevonden" class="knoppen blok-ruimte" hidden>
+          <button id="terug-nieuw" type="button" class="knop knop-groot knop-secundair">Ik ben een nieuwe leerling</button>
+        </div>
+        <div class="knoppen knoppen-ruimte">
+          <button type="submit" class="knop knop-groot">Verder gaan</button>
+          <button id="terug-annuleer" type="button" class="knop knop-groot knop-secundair">Terug</button>
+        </div>
+      </form>
+    </section>
+
     <nav class="onderlinks" aria-label="Meer informatie">
+      <button id="terug-link" type="button" class="link-knop">Ik was al eerder bezig</button>
       <a href="docenten/login.html">Voor docenten</a>
-      <a href="over.html">Over <span data-site-naam>[SITE-NAAM]</span></a>
+      <a href="over.html"><span>Over <span data-site-naam>[SITE-NAAM]</span></span></a>
     </nav>
   </main>
 
@@ -55,8 +107,11 @@
     <p class="privacy-regel">We slaan je naam en klas op, zodat je ingelogd blijft.</p>
   </footer>
 
+  <script src="js/offline.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/lessen-manifest.js"></script>
+  <script src="js/leerling-voortgang.js"></script>
   <script src="js/student.js"></script>
   <script src="js/code-check.js"></script>
 </body>

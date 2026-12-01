@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Uitleg – [SITE-NAAM]</title>
+  <meta name="theme-color" content="#0a0e2c">
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="../favicon/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon/favicon-16.png">
+  <link rel="apple-touch-icon" href="../favicon/apple-touch-icon.png">
+  <link rel="manifest" href="../favicon/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Speel met Sterren">
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docent" data-pagina="uitleg">
@@ -32,11 +42,13 @@
     <section class="kaart">
       <h2>Hoe werkt de klascode?</h2>
       <p>Bij elke klas hoort een code van 6 tekens. Je geeft de code aan je leerlingen. Zij vullen de code in op de startpagina, controleren of de klas klopt en typen hun voornaam. Hoofdletters of kleine letters maken niet uit.</p>
-      <p>Aangemelde leerlingen blijven bewaard, zodat je altijd kunt zien wie er heeft meegedaan. Met "Nieuwe code genereren" maak je een nieuwe code. De oude code werkt dan niet meer, maar leerlingen die al zijn aangemeld blijven in de klas.</p>
+      <p>Zitten er twee leerlingen met dezelfde voornaam in een klas, dan vraagt de website de tweede leerling ook om de eerste letter van de achternaam. Een volledige achternaam wordt nooit opgeslagen.</p>
+      <p>Een leerling die op een ander apparaat verder wil, kiest op de startpagina "Ik was al eerder bezig" en vult dezelfde klascode en voornaam in. Er zijn geen wachtwoorden. Alle voortgang is dan weer zichtbaar.</p>
+      <p>Met "Nieuwe code genereren" maak je een nieuwe code. De oude code werkt dan niet meer, maar leerlingen die al zijn aangemeld blijven in de klas.</p>
     </section>
 
     <section class="kaart">
-      <h2>Welke lessen zien leerlingen?</h2>
+      <h2>Welke lessen en onderdelen zien leerlingen?</h2>
       <p>Jij kiest per klas het toegangsniveau:</p>
       <ul>
         <li><strong>Les 1:</strong> alleen les 1.</li>
@@ -44,7 +56,8 @@
         <li><strong>Les 1 t/m 3:</strong> les 1, 2 en 3.</li>
         <li><strong>Volledige toegang:</strong> alle lessen, plus de zoekpagina en de verdiepingsartikelen.</li>
       </ul>
-      <p>Je kunt het niveau op elk moment aanpassen, bijvoorbeeld na elke les een les extra openen.</p>
+      <p>Binnen een les kun je per klas ook losse onderdelen openen en sluiten via "Onderdelen openen en sluiten" bij de klas. Standaard is alleen het eerste onderdeel open. Leerlingen zien gesloten onderdelen grijs met een slotje.</p>
+      <p>Heeft een leerling alle open onderdelen gedaan, dan krijgt hij of zij een afsluitpagina met sterren. Op de pagina Voortgang zie je wie welke les heeft afgerond.</p>
     </section>
 
     <section class="kaart">
@@ -52,14 +65,20 @@
       <ol>
         <li>Maak een klas aan op de pagina Klassen en kies het toegangsniveau.</li>
         <li>Geef de klascode aan je leerlingen, bijvoorbeeld op het bord.</li>
-        <li>Lees de aanwijzingen bij de les op de pagina Lessen.</li>
-        <li>Laat de leerlingen de les lezen en het spel spelen.</li>
+        <li>Open de onderdelen die je tijdens de les wilt behandelen.</li>
+        <li>Laat de leerlingen de onderdelen lezen en de spellen spelen.</li>
         <li>Bekijk daarna op de pagina Voortgang hoe het ging.</li>
       </ol>
       <p>[Lorem ipsum dolor sit amet, hier komen praktische tips en een voorbeeld van een lesindeling.]</p>
     </section>
+
+    <section class="kaart">
+      <h2>Een klas verwijderen</h2>
+      <p>Een verwijderde klas verdwijnt direct uit je overzicht en de klascode werkt niet meer. De klas, de leerlingen en hun resultaten worden na 30 dagen definitief gewist.</p>
+    </section>
   </main>
 
+  <script src="../js/offline.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="js/dashboard.js"></script>

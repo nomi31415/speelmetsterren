@@ -3,53 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e2c">
   <title>Voor docenten – [SITE-NAAM]</title>
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="../favicon/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon/favicon-16.png">
+  <link rel="apple-touch-icon" href="../favicon/apple-touch-icon.png">
+  <link rel="manifest" href="../favicon/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Speel met Sterren">
   <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="docent" data-pagina="login">
-  <main class="docent-inhoud">
+<body class="leerling login-pagina" data-pagina="login">
+  <main class="login-kolom">
+    <a class="knop knop-groot knop-secundair terug-knop" href="../index.html">‹ Terug naar de leerlingenwebsite</a>
+
     <section class="login-hero">
-      <h1><span data-site-naam>[SITE-NAAM]</span>: sterrenkunde voor groep 7 en 8</h1>
-      <p>Met deze website geef je een korte lessenserie over sterrenkunde aan groep 7 en 8. Elke les bestaat uit een korte tekst met afbeeldingen en een spel. Je leerlingen loggen in met een klascode van 6 tekens. Jij bepaalt per klas welke lessen zichtbaar zijn en bekijkt later de voortgang van je leerlingen.</p>
-      <p>De lessen zijn bedoeld om te hergebruiken: elke docent maakt een eigen account, eigen klassen en eigen codes aan. [Lorem ipsum dolor sit amet, hier komt meer uitleg over de lessenserie.]</p>
-      <p><a href="uitleg.html">Lees hoe het werkt</a> &middot; <a href="../index.html">Ben je een leerling? Ga naar het begin</a></p>
+      <h1><span data-site-naam>[SITE-NAAM]</span> voor docenten</h1>
+      <p>Met deze website geef je een korte lessenserie over sterrenkunde aan groep 7 en 8. Elke les bestaat uit een aantal onderdelen met tekst, afbeeldingen en spellen. Je leerlingen loggen in met een klascode van 6 tekens. Jij bepaalt per klas welke onderdelen open zijn en bekijkt de voortgang van je leerlingen.</p>
+      <p><a href="uitleg.html">Lees hoe het werkt</a></p>
     </section>
 
-    <section class="kaart" aria-labelledby="account-kop">
-      <h2 id="account-kop">Maak een account om lessen te geven en klassen te beheren</h2>
+    <section class="paneel login-paneel" aria-labelledby="inlog-kop">
+      <div id="inlog-weergave">
+        <h2 id="inlog-kop">Inloggen</h2>
+        <form id="inlog-formulier" novalidate>
+          <label class="veldlabel" for="inlog-email">E-mailadres</label>
+          <input id="inlog-email" class="veld" type="email" autocomplete="email" inputmode="email" required>
+          <label class="veldlabel veldlabel-ruimte" for="inlog-wachtwoord">Wachtwoord</label>
+          <input id="inlog-wachtwoord" class="veld" type="password" autocomplete="current-password" required>
+          <div class="knoppen knoppen-ruimte">
+            <button type="submit" class="knop knop-groot">Inloggen</button>
+          </div>
+        </form>
+        <p class="wissel-tekst">Maak een account om lessen te geven en klassen te beheren. <button type="button" id="naar-aanmaken" class="link-knop">Account aanmaken</button></p>
+      </div>
 
-      <div class="sociaal-knoppen">
-        <button type="button" class="knop" data-provider="google">Inloggen met Google</button>
-        <button type="button" class="knop" data-provider="azure">Inloggen met Microsoft</button>
+      <div id="aanmaak-weergave" hidden>
+        <h2>Account aanmaken</h2>
+        <form id="aanmaak-formulier" novalidate>
+          <label class="veldlabel" for="aanmaak-email">E-mailadres</label>
+          <input id="aanmaak-email" class="veld" type="email" autocomplete="email" inputmode="email" required>
+          <label class="veldlabel veldlabel-ruimte" for="aanmaak-wachtwoord">Wachtwoord (minstens 8 tekens)</label>
+          <input id="aanmaak-wachtwoord" class="veld" type="password" autocomplete="new-password" minlength="8" required>
+          <div class="knoppen knoppen-ruimte">
+            <button type="submit" class="knop knop-groot">Account aanmaken</button>
+          </div>
+        </form>
+        <p class="wissel-tekst">Heb je al een account? <button type="button" id="naar-inloggen" class="link-knop">Inloggen</button></p>
       </div>
 
       <p id="login-melding" class="melding" role="status" hidden></p>
 
-      <details>
-        <summary class="tekstlink">Liever inloggen met e-mailadres en wachtwoord?</summary>
-        <div class="login-formulieren">
-          <form id="inlog-formulier" novalidate>
-            <h3>Inloggen</h3>
-            <label class="veldlabel" for="inlog-email">E-mailadres</label>
-            <input id="inlog-email" class="veld" type="email" autocomplete="email" required>
-            <label class="veldlabel" for="inlog-wachtwoord" style="margin-top: 1rem">Wachtwoord</label>
-            <input id="inlog-wachtwoord" class="veld" type="password" autocomplete="current-password" required>
-            <p style="margin-bottom: 0"><button type="submit" class="knop">Inloggen</button></p>
-          </form>
+      <div class="scheiding"><span>of</span></div>
 
-          <form id="aanmaak-formulier" novalidate>
-            <h3>Account aanmaken</h3>
-            <label class="veldlabel" for="aanmaak-email">E-mailadres</label>
-            <input id="aanmaak-email" class="veld" type="email" autocomplete="email" required>
-            <label class="veldlabel" for="aanmaak-wachtwoord" style="margin-top: 1rem">Wachtwoord (minstens 8 tekens)</label>
-            <input id="aanmaak-wachtwoord" class="veld" type="password" autocomplete="new-password" minlength="8" required>
-            <p style="margin-bottom: 0"><button type="submit" class="knop">Account aanmaken</button></p>
-          </form>
-        </div>
-      </details>
+      <button type="button" class="knop knop-google" data-provider="google"><svg class="google-logo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.5 24c0-1.59.28-3.14.76-4.59l-7.98-6.19A23.99 23.99 0 0 0 0 24c0 3.77.9 7.35 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Inloggen met Google</span></button>
     </section>
   </main>
 
+  <script src="../js/offline.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="js/dashboard.js"></script>

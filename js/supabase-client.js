@@ -3,7 +3,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_kftJiOlk63KY6UZ47mzvwg_YFDz4_1P';
 const SITE_NAAM = 'Speel met Sterren';
 const BASE = document.documentElement.dataset.base || '';
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.supabase.createClient(new URL(SUPABASE_URL).origin, SUPABASE_ANON_KEY);
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
