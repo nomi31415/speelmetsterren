@@ -17,9 +17,78 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="schaal">
-  <main id="les-inhoud" class="artikel les-inhoud">
-    <h1>De schaal van het heelal</h1>
-    <p class="intro">De inhoud van dit onderdeel volgt in een volgende fase.</p>
+  <main id="les-inhoud" class="artikel les-breed">
+    <div class="tekstkolom">
+      <h1>De schaal van het heelal</h1>
+      <p class="intro">Het heelal is zo groot dat je het je bijna niet kunt voorstellen. Scroll naar beneden en zoom steeds verder uit. Elke stap is veel groter dan de vorige.</p>
+      <p class="sim-noot">In deze tekening staan alle cirkels om de Aarde heen, zodat je ze goed kunt vergelijken.</p>
+    </div>
+
+    <div id="schaal-verhaal" class="verhaal">
+      <div class="verhaal-podium">
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="verhaal-kaarten">
+        <article class="verhaal-kaart" id="schaal-aarde">
+          <div class="verhaal-kaart-inhoud">
+            <h3>De Aarde</h3>
+            <p class="kaart-grootte">Breedte: 12.742 km</p>
+            <p>Hier woon jij. Als je met een vliegtuig om de hele Aarde heen zou vliegen, ben je ongeveer twee dagen onderweg.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-maan">
+          <div class="verhaal-kaart-inhoud">
+            <h3>De Maan</h3>
+            <p class="kaart-grootte">Afstand: 384.400 km</p>
+            <p>De Maan is ons dichtstbijzijnde buurman. Licht doet er ongeveer 1,3 seconde over om van de Maan naar de Aarde te reizen. Een raket doet er ongeveer drie dagen over.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-zon">
+          <div class="verhaal-kaart-inhoud">
+            <h3>De zon</h3>
+            <p class="kaart-grootte">Afstand: 150 miljoen km</p>
+            <p>Het licht van de zon doet er ruim 8 minuten over om bij ons te komen. Met een vliegtuig zou je er ongeveer 19 jaar over doen.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-neptunus">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Neptunus</h3>
+            <p class="kaart-grootte">Afstand: 4,5 miljard km</p>
+            <p>Neptunus is de verste planeet. Hij staat 30 keer zo ver van de zon als wij. Licht doet er ruim 4 uur over om daar te komen.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-proxima">
+          <div class="verhaal-kaart-inhoud">
+            <h3>De dichtstbijzijnde ster</h3>
+            <p class="kaart-grootte">Afstand: 4,2 <span class="moeilijk-woord" data-uitleg="Een lichtjaar is de afstand die licht in één jaar aflegt. Dat is bijna 9,5 biljoen kilometer.">lichtjaar</span></p>
+            <p>Proxima Centauri is de ster die het dichtst bij de zon staat. Het licht van deze ster is ruim 4 jaar onderweg naar ons.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-melkweg">
+          <div class="verhaal-kaart-inhoud">
+            <h3>De Melkweg</h3>
+            <p class="kaart-grootte">Breedte: ongeveer 100.000 lichtjaar</p>
+            <p>De zon is een van de honderden miljarden sterren in de Melkweg. Dat is ons sterrenstelsel. Alle sterren die je &rsquo;s nachts ziet, horen erbij.</p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="schaal-heelal">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Het heelal</h3>
+            <p class="kaart-grootte">Breedte: ongeveer 93 miljard lichtjaar</p>
+            <p>Er zijn honderden miljarden sterrenstelsels, en elk stelsel heeft weer miljarden sterren. Dit is het deel van het heelal dat we kunnen zien.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="tekstkolom">
+      <section>
+        <h2>Waarom gebruiken we lichtjaren?</h2>
+        <p>Kilometers zijn te klein voor de ruimte. Een getal met twaalf nullen is moeilijk te onthouden. Daarom meten sterrenkundigen afstanden in lichtjaren. Licht is het snelste wat er is: in één seconde reist het zeven keer rond de Aarde.</p>
+      </section>
+
+      <div id="les-onderkant"></div>
+    </div>
   </main>
 
   <script src="../../js/offline.js"></script>
@@ -30,6 +99,8 @@
   <script src="../../js/student.js"></script>
   <script src="../../js/woorden.js"></script>
   <script src="../../js/lesnav.js"></script>
+  <script src="../../js/scrollverhaal.js"></script>
+  <script src="../../js/schaal-zoom.js"></script>
   <script src="../../js/les-sectie.js"></script>
 </body>
 </html>

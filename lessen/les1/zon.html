@@ -17,9 +17,159 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="zon">
-  <main id="les-inhoud" class="artikel les-inhoud">
-    <h1>De zon</h1>
-    <p class="intro">De inhoud van dit onderdeel volgt in een volgende fase.</p>
+  <main id="les-inhoud" class="artikel les-breed">
+    <div class="tekstkolom">
+      <h1>De zon</h1>
+      <p class="intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Tik op een vakje om meer te lezen over de <span class="moeilijk-woord" data-uitleg="Een ster is een enorme bol van heet gas die zelf licht geeft.">ster</span> in het midden van ons zonnestelsel.</p>
+    </div>
+
+    <div class="zon-opmaak">
+      <div class="zon-links">
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-0">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Hoe heet is de zon?</span><span class="zon-tegel-teaser">Lorem ipsum dolor sit amet.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-0" hidden>
+              <div class="zon-tegel-binnen">
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+<p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+
+              </div>
+            </div>
+          </article>
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-1">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Hoe groot is de zon?</span><span class="zon-tegel-teaser">Consectetur adipiscing elit.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-1" hidden>
+              <div class="zon-tegel-binnen">
+<p>Sed do eiusmod tempor incididunt ut labore, de <span class="moeilijk-woord-zwaar" data-uitleg="Zwaartekracht is de kracht waarmee grote dingen, zoals de zon en de aarde, andere dingen naar zich toe trekken." data-pagina="verdieping/woorden/zwaartekracht.html">zwaartekracht</span> et dolore magna aliqua.</p><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+<p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+
+              </div>
+            </div>
+          </article>
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-2">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Hoe ver weg is de zon?</span><span class="zon-tegel-teaser">Ut enim ad minim veniam.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-2" hidden>
+              <div class="zon-tegel-binnen">
+<p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+<p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+
+              </div>
+            </div>
+          </article>
+      </div>
+
+      <div class="zon-midden">
+        <div class="zon-schijf" role="img" aria-label="De zon">
+          <svg class="zon-textuur" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <defs>
+              <filter id="zon-korrel" x="0" y="0" width="100%" height="100%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="4" result="ruis"/>
+                <feColorMatrix in="ruis" type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.14  0 0 0 0 0  0 0 0 1.6 -0.4"/>
+              </filter>
+              <clipPath id="zon-rond"><circle cx="100" cy="100" r="100"/></clipPath>
+            </defs>
+            <rect width="200" height="200" filter="url(#zon-korrel)" clip-path="url(#zon-rond)"/>
+          </svg>
+          <img class="zon-foto" src="../../afbeeldingen/zon/zon.jpg" alt="" data-optioneel>
+        </div>
+        <p class="plaatshouder-tekst">Plaatshouder: hier komt een foto van de zon, bijvoorbeeld een opname van een zonnesatelliet van NASA.</p>
+      </div>
+
+      <div class="zon-rechts">
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-3">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Waar is de zon van gemaakt?</span><span class="zon-tegel-teaser">Duis aute irure dolor.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-3" hidden>
+              <div class="zon-tegel-binnen">
+<p>Quis nostrud exercitation, een <span class="moeilijk-woord" data-uitleg="Gas is een stof die je vaak niet kunt zien en die geen vaste vorm heeft, zoals lucht.">gas</span> ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+<p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate.</p>
+
+              </div>
+            </div>
+          </article>
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-4">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Hoe is de zon ontstaan?</span><span class="zon-tegel-teaser">Excepteur sint occaecat.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-4" hidden>
+              <div class="zon-tegel-binnen">
+<p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate.</p>
+<p>Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae.</p>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+<p><a class="extra-link" href="../../verdieping/les1-uitleg.html?van=zon#zon-ontstaan">Meer weten?</a></p>
+              </div>
+            </div>
+          </article>
+          <article class="zon-tegel">
+            <h3>
+              <button class="zon-tegel-knop" type="button" aria-expanded="false" aria-controls="zon-tegel-5">
+                <span class="zon-tegel-tekst"><span class="zon-tegel-titel">Wat gebeurt er op de zon?</span><span class="zon-tegel-teaser">Sunt in culpa qui officia.</span></span>
+                <span class="zon-tegel-pijl" aria-hidden="true">▾</span>
+              </button>
+            </h3>
+            <div class="zon-tegel-inhoud" id="zon-tegel-5" hidden>
+              <div class="zon-tegel-binnen">
+<p>Nemo enim ipsam voluptatem, een <span class="moeilijk-woord" data-uitleg="Een zonnevlek is een donkere plek op de zon. Daar is het iets koeler dan eromheen.">zonnevlek</span> quia voluptas sit aspernatur aut odit aut fugit.</p><p>Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae.</p>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+
+              </div>
+            </div>
+          </article>
+      </div>
+    </div>
+
+    <section id="zon-live" class="zon-live" aria-labelledby="zon-live-kop">
+      <div class="zon-live-binnen">
+        <h2 id="zon-live-kop">De zon van nu</h2>
+        <p>Dit is een echte foto van de zon. Een satelliet van NASA maakt hem steeds opnieuw, ongeveer elk kwartier.</p>
+        <div class="zon-live-keuze" role="group" aria-label="Kies hoe je de zon bekijkt">
+          <button class="knop knop-klein" type="button" data-golf="HMIIC" aria-pressed="true">Gewoon licht</button>
+          <button class="knop knop-klein" type="button" data-golf="0193" aria-pressed="false">Heet gas</button>
+          <button class="knop knop-klein" type="button" data-golf="0304" aria-pressed="false">Uitbarstingen</button>
+        </div>
+        <figure id="zon-live-figuur" class="zon-live-figuur">
+          <img id="zon-live-foto" width="512" height="512" alt="">
+          <figcaption id="zon-live-uitleg"></figcaption>
+        </figure>
+        <p id="zon-live-fout" class="melding fout" hidden>De foto van NASA kan nu niet geladen worden. Probeer het later nog eens.</p>
+        <div class="zon-film">
+          <button id="zon-film-knop" class="knop" type="button">Bekijk de zon van de afgelopen dag</button>
+          <div id="zon-film-vak" hidden>
+            <p id="zon-film-fout" class="melding fout" hidden>De film kan nu niet geladen worden. Probeer het later nog eens.</p>
+          </div>
+        </div>
+        <p class="zon-live-bron">Foto's en films: NASA/SDO en de AIA-, EVE- en HMI-wetenschapsteams.</p>
+      </div>
+    </section>
+
+    <div class="tekstkolom">
+      <section>
+        <h2>Test jezelf</h2>
+        <div data-spel="les1-zon" data-les="1"></div>
+      </section>
+      <div id="les-onderkant"></div>
+    </div>
   </main>
 
   <script src="../../js/offline.js"></script>
@@ -30,6 +180,13 @@
   <script src="../../js/student.js"></script>
   <script src="../../js/woorden.js"></script>
   <script src="../../js/lesnav.js"></script>
+  <script src="../../js/optionele-afbeelding.js"></script>
+  <script src="../../js/scrollverhaal.js"></script>
+  <script src="../../js/zon-tegels.js"></script>
+  <script src="../../js/zon-live.js"></script>
+  <script src="../../js/spel-host.js"></script>
+  <script src="../../spelletjes/gedeeld/quiz-motor.js"></script>
+  <script src="../../spelletjes/zon/spel.js"></script>
   <script src="../../js/les-sectie.js"></script>
 </body>
 </html>

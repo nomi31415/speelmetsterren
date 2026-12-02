@@ -19,7 +19,39 @@
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="feedback">
   <main id="les-inhoud" class="artikel les-inhoud">
     <h1>Feedback</h1>
-    <p class="intro">De inhoud van dit onderdeel volgt in een volgende fase.</p>
+    <p class="intro">Je bent bijna klaar. Hoe vond je de les? Jouw mening helpt ons om de lessen nog leuker te maken. Vul alle vakjes in.</p>
+
+    <form id="feedback-formulier" class="paneel" novalidate>
+      <fieldset class="fb-beoordeling">
+        <legend class="stap-label">Kies een gezichtje</legend>
+        <div class="fb-opties">
+          <input class="fb-radio" type="radio" name="beoordeling" id="fb-1" value="1"><label for="fb-1"><span aria-hidden="true">&#128542;</span><span class="fb-naam">Niet leuk</span></label>
+          <input class="fb-radio" type="radio" name="beoordeling" id="fb-2" value="2"><label for="fb-2"><span aria-hidden="true">&#128533;</span><span class="fb-naam">Een beetje saai</span></label>
+          <input class="fb-radio" type="radio" name="beoordeling" id="fb-3" value="3"><label for="fb-3"><span aria-hidden="true">&#128528;</span><span class="fb-naam">Gaat wel</span></label>
+          <input class="fb-radio" type="radio" name="beoordeling" id="fb-4" value="4"><label for="fb-4"><span aria-hidden="true">&#128578;</span><span class="fb-naam">Leuk</span></label>
+          <input class="fb-radio" type="radio" name="beoordeling" id="fb-5" value="5"><label for="fb-5"><span aria-hidden="true">&#128516;</span><span class="fb-naam">Heel leuk</span></label>
+        </div>
+      </fieldset>
+
+      <label class="stap-label" for="fb-tekst">Wat vond je van de les? Vertel het ons.</label>
+      <textarea id="fb-tekst" class="veld" maxlength="500" rows="4" required aria-describedby="fb-teller fb-fout" placeholder="Wat vond je leuk? Wat was moeilijk? Wat kan beter?"></textarea>
+      <p id="fb-teller" class="fb-teller">0 van 500 tekens</p>
+
+      <label class="stap-label" for="fb-vraag">Wat zou je nog meer willen weten?</label>
+      <textarea id="fb-vraag" class="veld" maxlength="500" rows="4" required aria-describedby="fb-vraag-teller fb-fout" placeholder="Over de zon, de planeten, het heelal of iets anders"></textarea>
+      <p id="fb-vraag-teller" class="fb-teller">0 van 500 tekens</p>
+      <p class="fb-privacy">Je docent kan je bericht lezen, zodat er met jouw feedback rekening kan worden gehouden in de volgende les! </p>
+
+      <p id="fb-fout" class="melding fout" role="alert" hidden></p>
+      <button class="knop knop-groot" type="submit">Versturen</button>
+    </form>
+
+    <div id="fb-klaar" class="paneel fb-klaar" role="status" hidden>
+      <h2>Bedankt!</h2>
+      <p>Je bericht is verstuurd. Daar zijn we blij mee.</p>
+    </div>
+
+    <div id="les-onderkant"></div>
   </main>
 
   <script src="../../js/offline.js"></script>
@@ -30,6 +62,7 @@
   <script src="../../js/student.js"></script>
   <script src="../../js/woorden.js"></script>
   <script src="../../js/lesnav.js"></script>
+  <script src="../../js/feedback.js"></script>
   <script src="../../js/les-sectie.js"></script>
 </body>
 </html>

@@ -17,9 +17,138 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="planeten">
-  <main id="les-inhoud" class="artikel les-inhoud">
-    <h1>De planeten</h1>
-    <p class="intro">De inhoud van dit onderdeel volgt in een volgende fase.</p>
+  <main id="les-inhoud" class="artikel les-breed">
+    <div class="tekstkolom">
+      <h1>De planeten</h1>
+
+      <section>
+        <h2>Wat is een zonnestelsel?</h2>
+        <p>Lorem ipsum dolor sit amet, het <span class="moeilijk-woord" data-uitleg="Het zonnestelsel is de zon met alle planeten, manen en andere dingen die er in een baan omheen draaien.">zonnestelsel</span> consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore, een <span class="moeilijk-woord" data-uitleg="Een ster is een enorme bol van heet gas die zelf licht geeft.">ster</span> et dolore magna aliqua.</p>
+        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+<p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+        <figure class="baan-plaatshouder" role="img" aria-label="Plaatshouder voor een animatie van het zonnestelsel">
+          <div class="baan-vlak">
+            <span class="baan baan-1"></span>
+            <span class="baan baan-2"></span>
+            <span class="baan baan-3"></span>
+            <span class="baan-zon"></span>
+          </div>
+          <figcaption>Plaatshouder: hier komt een geanimeerd plaatje van het zonnestelsel waarin de planeten rond de zon draaien.</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Wat maakt een planeet een planeet?</h2>
+        <p>Ut enim ad minim veniam, een <span class="moeilijk-woord" data-uitleg="Een planeet is een grote bol die om een ster draait. De aarde is een planeet.">planeet</span> quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo. De <span class="moeilijk-woord-zwaar" data-uitleg="Zwaartekracht is de kracht waarmee grote dingen, zoals de zon en de aarde, andere dingen naar zich toe trekken." data-pagina="verdieping/woorden/zwaartekracht.html">zwaartekracht</span> duis aute irure dolor in reprehenderit.</p>
+        <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+<p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate.</p>
+      </section>
+
+      <section>
+        <h2>Waarom is Pluto geen planeet?</h2>
+        <p>Excepteur sint occaecat cupidatat non proident, een <span class="moeilijk-woord" data-uitleg="Een dwergplaneet lijkt op een planeet, maar is kleiner en heeft zijn baan niet leeggeveegd.">dwergplaneet</span> sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+        <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate.</p>
+<p>Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae.</p>
+      </section>
+
+      <h2 id="tocht-kop">Een rondreis langs de planeten</h2>
+      <p>Scroll rustig naar beneden. Elke planeet komt even groot in beeld.</p>
+    </div>
+
+    <div id="planeten-tocht" class="verhaal">
+      <div class="verhaal-podium">
+        <p class="tocht-hint">Scroll naar beneden om de planeten te ontmoeten</p>
+      </div>
+      <div class="verhaal-kaarten">
+        <article class="verhaal-kaart" data-intro>
+          <div class="verhaal-kaart-inhoud">
+            <h3>Onze zon</h3>
+            <p>Alle planeten draaien om de zon heen. We beginnen hier en vliegen langs alle planeten, van dichtbij naar ver weg.</p>
+            <p><strong>Scroll naar beneden om te vertrekken.</strong></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="mercurius" data-planeet="mercurius">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Mercurius</h3>
+            <p class="kaart-grootte">Doorsnede: 4.879 km (0,4&times; de Aarde)</p>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#mercurius">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="venus" data-planeet="venus">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Venus</h3>
+            <p class="kaart-grootte">Doorsnede: 12.104 km (0,95&times; de Aarde)</p>
+            <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#venus">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="aarde" data-planeet="aarde">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Aarde</h3>
+            <p class="kaart-grootte">Doorsnede: 12.742 km (1&times; de Aarde)</p>
+            <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#aarde">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="mars" data-planeet="mars">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Mars</h3>
+            <p class="kaart-grootte">Doorsnede: 6.779 km (0,5&times; de Aarde)</p>
+            <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#mars">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="jupiter" data-planeet="jupiter">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Jupiter</h3>
+            <p class="kaart-grootte">Doorsnede: 139.820 km (11&times; de Aarde)</p>
+            <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#jupiter">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="saturnus" data-planeet="saturnus">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Saturnus</h3>
+            <p class="kaart-grootte">Doorsnede: 116.460 km (9,4&times; de Aarde)</p>
+            <p>Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#saturnus">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="uranus" data-planeet="uranus">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Uranus</h3>
+            <p class="kaart-grootte">Doorsnede: 50.724 km (4&times; de Aarde)</p>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#uranus">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+        <article class="verhaal-kaart" id="neptunus" data-planeet="neptunus">
+          <div class="verhaal-kaart-inhoud">
+            <h3>Neptunus</h3>
+            <p class="kaart-grootte">Doorsnede: 49.244 km (3,9&times; de Aarde)</p>
+            <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+            <p><a class="extra-link" href="../../verdieping/les1-planeten.html?van=planeten#neptunus">Waarom is dit zo?</a></p>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="tekstkolom">
+      <section>
+        <h2>Planeten met manen</h2>
+        <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+<p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+        <div data-spel="les1-planeten-manen" data-les="1"></div>
+      </section>
+
+      <div class="extra-blok">
+        <p>Er is nog veel meer te ontdekken.</p>
+        <a class="extra-link" href="../../verdieping/les1-overig.html?van=planeten">Andere dingen in ons zonnestelsel</a>
+      </div>
+
+      <div id="les-onderkant"></div>
+    </div>
   </main>
 
   <script src="../../js/offline.js"></script>
@@ -30,6 +159,13 @@
   <script src="../../js/student.js"></script>
   <script src="../../js/woorden.js"></script>
   <script src="../../js/lesnav.js"></script>
+  <script src="../../js/optionele-afbeelding.js"></script>
+  <script src="../../js/scrollverhaal.js"></script>
+  <script src="../../js/planeten-tocht.js"></script>
+  <script src="../../js/planeten-3d.js"></script>
+  <script src="../../js/spel-host.js"></script>
+  <script src="../../spelletjes/gedeeld/quiz-motor.js"></script>
+  <script src="../../spelletjes/planeten-manen/spel.js"></script>
   <script src="../../js/les-sectie.js"></script>
 </body>
 </html>

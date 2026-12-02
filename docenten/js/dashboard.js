@@ -1,4 +1,5 @@
 (() => {
+  const BEHEERDER_EMAIL = 'nomimentink@proton.me';
   const pagina = document.body.dataset.pagina;
   const ALGEMENE_FOUT = 'Er ging iets mis. Probeer het zo nog eens.';
   const TOEGANG = {
@@ -24,6 +25,8 @@
 
   const initKop = (sessie) => {
     document.getElementById('docent-email').textContent = sessie.user.email || '';
+    const foutKnop = document.getElementById('fout-melden-knop');
+    if (foutKnop) foutKnop.addEventListener('click', foutMelden);
     document.getElementById('uitlog-knop').addEventListener('click', async () => {
       await db.auth.signOut();
       location.href = 'login.html';
@@ -53,22 +56,9 @@
       ? ''
       : `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
 
-  const modal = ({ titel, tekst, invoer, bevestigTekst, gevaar = false }) =>
+  const toonDialoog = (dialoog, beginFocus) =>
     new Promise((klaar) => {
       const vorigeFocus = document.activeElement;
-      const veld = invoer
-        ? el('input', { id: 'modal-veld', class: 'veld', type: 'text', maxlength: '120', value: invoer.waarde })
-        : null;
-      const annuleer = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Annuleren');
-      const bevestig = el('button', { class: `knop${gevaar ? ' knop-gevaar' : ''}`, type: 'button' }, bevestigTekst);
-      const dialoog = el(
-        'div',
-        { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-titel' },
-        el('h2', { id: 'modal-titel' }, titel),
-        el('p', {}, tekst),
-        ...(veld ? [el('label', { class: 'visueel-verborgen', for: 'modal-veld' }, invoer.label), veld] : []),
-        el('div', { class: 'modal-knoppen' }, annuleer, bevestig),
-      );
       const achtergrond = el('div', { class: 'modal-achtergrond' }, dialoog);
 
       const sluit = (resultaat) => {
@@ -84,7 +74,7 @@
           return;
         }
         if (event.key !== 'Tab') return;
-        const items = Array.prototype.slice.call(dialoog.querySelectorAll('button, input'));
+        const items = Array.prototype.slice.call(dialoog.querySelectorAll('button, input, textarea, select'));
         const eerste = items[0];
         const laatste = items[items.length - 1];
         if (event.shiftKey && document.activeElement === eerste) {
@@ -96,29 +86,109 @@
         }
       };
 
-      annuleer.addEventListener('click', () => sluit(null));
-      bevestig.addEventListener('click', () => {
-        if (!veld) {
-          sluit(true);
-          return;
-        }
-        const waarde = veld.value.trim();
-        if (!waarde) {
-          veld.setAttribute('aria-invalid', 'true');
-          veld.focus();
-          return;
-        }
-        sluit(waarde);
-      });
       achtergrond.addEventListener('click', (event) => {
         if (event.target === achtergrond) sluit(null);
       });
+      dialoog.sluit = sluit;
 
       document.addEventListener('keydown', toets);
       document.body.append(achtergrond);
-      (veld || bevestig).focus();
-      if (veld) veld.select();
+      const doel = beginFocus || dialoog.querySelector('button');
+      if (doel) doel.focus();
+      if (doel && doel.select) doel.select();
     });
+
+  const modal = ({ titel, tekst, invoer, bevestigTekst, gevaar = false }) => {
+    const veld = invoer
+      ? el('input', { id: 'modal-veld', class: 'veld', type: 'text', maxlength: '120', value: invoer.waarde })
+      : null;
+    const annuleer = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Annuleren');
+    const bevestig = el('button', { class: `knop${gevaar ? ' knop-gevaar' : ''}`, type: 'button' }, bevestigTekst);
+    const dialoog = el(
+      'div',
+      { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-titel' },
+      el('h2', { id: 'modal-titel' }, titel),
+      el('p', {}, tekst),
+      ...(veld ? [el('label', { class: 'visueel-verborgen', for: 'modal-veld' }, invoer.label), veld] : []),
+      el('div', { class: 'modal-knoppen' }, annuleer, bevestig),
+    );
+
+    annuleer.addEventListener('click', () => dialoog.sluit(null));
+    bevestig.addEventListener('click', () => {
+      if (!veld) {
+        dialoog.sluit(true);
+        return;
+      }
+      const waarde = veld.value.trim();
+      if (!waarde) {
+        veld.setAttribute('aria-invalid', 'true');
+        veld.focus();
+        return;
+      }
+      dialoog.sluit(waarde);
+    });
+
+    return toonDialoog(dialoog, veld || bevestig);
+  };
+
+  const foutMelden = async () => {
+    const paginaVeld = el('input', { id: 'fout-pagina', class: 'veld', type: 'text', maxlength: '200', value: document.title.replace(/ – .*$/, '') });
+    const wat = el('input', { id: 'fout-wat', class: 'veld', type: 'text', maxlength: '200', placeholder: 'Bijvoorbeeld: de knop doet niets' });
+    const beschrijving = el('textarea', { id: 'fout-beschrijving', class: 'veld', maxlength: '2000', rows: '5', placeholder: 'Wat deed je en wat gebeurde er?' });
+    const naam = el('input', { id: 'fout-naam', class: 'veld', type: 'text', maxlength: '80', autocomplete: 'name' });
+    const melding = el('p', { class: 'melding fout', role: 'alert', hidden: true });
+    const annuleer = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Annuleren');
+    const verstuur = el('button', { class: 'knop', type: 'submit' }, 'Melding versturen');
+    const formulier = el(
+      'form',
+      { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fout-titel', novalidate: true },
+      el('h2', { id: 'fout-titel' }, 'Fout melden'),
+      el('p', {}, 'Werkt iets niet goed of klopt er iets niet? Laat het ons weten.'),
+      el('label', { class: 'veldlabel', for: 'fout-pagina' }, 'Op welke pagina?'),
+      paginaVeld,
+      el('label', { class: 'veldlabel', for: 'fout-wat' }, 'Wat gebeurde er? (kort)'),
+      wat,
+      el('label', { class: 'veldlabel', for: 'fout-beschrijving' }, 'Vertel meer'),
+      beschrijving,
+      el('label', { class: 'veldlabel', for: 'fout-naam' }, 'Je naam (niet verplicht)'),
+      naam,
+      melding,
+      el('div', { class: 'modal-knoppen' }, annuleer, verstuur),
+    );
+
+    annuleer.addEventListener('click', () => formulier.sluit(null));
+    formulier.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const velden = [
+        [paginaVeld, 'Vul in op welke pagina het gebeurde.'],
+        [wat, 'Vul kort in wat er gebeurde.'],
+        [beschrijving, 'Vertel iets meer over wat er gebeurde.'],
+      ];
+      for (const [veld, tekst] of velden) {
+        if (!veld.value.trim()) {
+          zetMelding(melding, tekst, 'fout');
+          veld.focus();
+          return;
+        }
+      }
+      verstuur.disabled = true;
+      const { error } = await db.from('bug_reports').insert({
+        page: paginaVeld.value.trim(),
+        what_happened: wat.value.trim(),
+        description: beschrijving.value.trim(),
+        reporter_name: naam.value.trim() || null,
+      });
+      verstuur.disabled = false;
+      if (error) {
+        zetMelding(melding, 'Versturen is niet gelukt. Probeer het zo nog eens.', 'fout');
+        return;
+      }
+      formulier.sluit(true);
+    });
+
+    const gelukt = await toonDialoog(formulier, paginaVeld);
+    if (gelukt) await modal({ titel: 'Bedankt!', tekst: 'Je melding is verstuurd. We kijken er zo snel mogelijk naar.', bevestigTekst: 'Sluiten' });
+  };
 
   const authFout = (error) => {
     console.error('Inloggen mislukt:', error);
@@ -345,7 +415,8 @@
         return;
       }
       codeVeld.textContent = data;
-      zetMelding(melding, 'Nieuwe code gemaakt. Geef deze aan je leerlingen.', 'succes');
+      codeVeld.classList.add('code-nieuw');
+      zetMelding(melding, `Nieuwe code: ${data}. De oude code werkt niet meer. Geef de nieuwe code aan je leerlingen.`, 'succes');
     });
 
     hernoemKnop.addEventListener('click', async () => {
@@ -353,12 +424,19 @@
         titel: 'Klas hernoemen',
         tekst: `Geef klas ${klas.name} een nieuwe naam. De klascode blijft hetzelfde.`,
         invoer: { waarde: klas.name, label: 'Nieuwe naam van de klas' },
-        bevestigTekst: 'Hernoemen',
+        bevestigTekst: 'Doorgaan',
       });
       if (!nieuweNaam || nieuweNaam === klas.name) return;
 
-      const { data, error } = await db.from('classes').update({ name: nieuweNaam }).eq('id', klas.id).select('id');
-      if (error || !data || !data.length) {
+      const zeker = await modal({
+        titel: 'Naam wijzigen?',
+        tekst: `Weet je zeker dat je de naam wilt veranderen naar ${nieuweNaam}?`,
+        bevestigTekst: 'Ja, wijzigen',
+      });
+      if (!zeker) return;
+
+      const { error } = await db.rpc('rename_class', { p_class_id: klas.id, p_name: nieuweNaam });
+      if (error) {
         zetMelding(melding, 'Hernoemen is niet gelukt. Probeer het opnieuw.', 'fout');
         return;
       }
@@ -370,7 +448,7 @@
     verwijderKnop.addEventListener('click', async () => {
       const zeker = await modal({
         titel: 'Klas verwijderen?',
-        tekst: `Weet je zeker dat je klas ${klas.name} wilt verwijderen? Hiermee verdwijnen ook alle leerlingen en resultaten. Na 30 dagen wordt alles definitief gewist. De klascode werkt direct niet meer.`,
+        tekst: `Weet je zeker dat je klas ${klas.name} wilt verwijderen? Hiermee verdwijnen ook alle leerlingen en resultaten. De klascode werkt direct niet meer. Na 30 dagen wordt alles definitief gewist.`,
         bevestigTekst: 'Verwijderen',
         gevaar: true,
       });
@@ -399,6 +477,7 @@
         nieuweCodeKnop,
         hernoemKnop,
         el('a', { class: 'knop knop-secundair', href: `voortgang.html?klas=${klas.id}` }, 'Voortgang bekijken'),
+        el('a', { class: 'knop', href: `../leerling.html?voorbeeld=${klas.id}`, target: '_blank', rel: 'noopener' }, 'Bekijk als leerling'),
         verwijderKnop,
       ),
       melding,
@@ -475,15 +554,6 @@
     await laden();
   };
 
-  const groepeerPerLes = (resultaten) => {
-    const groepen = {};
-    resultaten.forEach((resultaat) => {
-      if (!groepen[resultaat.lesson_number]) groepen[resultaat.lesson_number] = [];
-      groepen[resultaat.lesson_number].push(resultaat);
-    });
-    return groepen;
-  };
-
   const lesStatus = (leerling) => {
     const bekeken = new Set((leerling.viewed_pages || []).map((rij) => rij.page_key));
     const afgerond = leerling.lesson_completion || [];
@@ -499,75 +569,100 @@
       if (afgerond && gedaan >= totaal) return `Les ${les.nummer}: afgerond`;
       if (afgerond) return `Les ${les.nummer}: ${gedaan} van ${totaal} (open onderdelen afgerond)`;
       if (gedaan) return `Les ${les.nummer}: bezig (${gedaan} van ${totaal})`;
-      return `Les ${les.nummer}: –`;
+      return `Les ${les.nummer}: nog niet gestart`;
     });
     return el('div', {}, ...regels.map((regel) => el('div', {}, regel)));
   };
 
+  const spelStand = (resultaten) => {
+    const stand = new Map();
+    resultaten
+      .slice()
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .forEach((resultaat) => {
+        const huidig = stand.get(resultaat.game_id) || { keer: 0, beste: null, laatste: null };
+        huidig.keer += 1;
+        huidig.laatste = resultaat;
+        const deel = resultaat.score / resultaat.max_score;
+        const besteDeel = huidig.beste ? huidig.beste.score / huidig.beste.max_score : -1;
+        const sneller = huidig.beste && deel === besteDeel && (resultaat.duration_seconds ?? Infinity) < (huidig.beste.duration_seconds ?? Infinity);
+        if (deel > besteDeel || sneller) huidig.beste = resultaat;
+        stand.set(resultaat.game_id, huidig);
+      });
+    return stand;
+  };
+
+  const scoreTekst = (resultaat) => {
+    const duur = tijd(resultaat.duration_seconds);
+    return `${resultaat.score} van ${resultaat.max_score}${duur ? ` in ${duur}` : ''}`;
+  };
+
+  const spelSamenvatting = (leerling) => {
+    const stand = spelStand(leerling.game_results || []);
+    const gespeeld = SPELLEN.filter((spel) => stand.has(spel.id)).length;
+    return `${gespeeld} van ${SPELLEN.length} gespeeld`;
+  };
+
+  const gemiddeldeScore = (leerling) => {
+    const stand = spelStand(leerling.game_results || []);
+    const delen = Array.from(stand.values()).map((spel) => spel.beste.score / spel.beste.max_score);
+    return delen.length ? `${Math.round((delen.reduce((som, deel) => som + deel, 0) / delen.length) * 100)}%` : '–';
+  };
+
   const resultatenDetail = (leerling) => {
-    const resultaten = leerling.game_results || [];
+    const stand = spelStand(leerling.game_results || []);
     const delen = [];
 
-    lesStatus(leerling).forEach(({ les, gedaan, totaal, bekeken }) => {
+    lesStatus(leerling).forEach(({ les, gedaan, totaal, afgerond, bekeken }) => {
       delen.push(
-        el('h4', { style: 'margin: 0.5rem 0 0.25rem' }, `Les ${les.nummer}: ${les.titel} (${gedaan} van ${totaal} onderdelen bekeken)`),
+        el(
+          'h4',
+          { class: 'detail-kop' },
+          `Les ${les.nummer}: ${les.titel}`,
+          el('span', { class: `badge${afgerond ? ' badge-goed' : ''}` }, afgerond ? 'Les afgerond' : `${gedaan} van ${totaal} onderdelen bekeken`),
+        ),
         el(
           'ul',
           { class: 'les-voortgang' },
-          ...les.secties.map((sectie) =>
-            el('li', {}, `${bekeken.has(`les${les.nummer}/${sectie.slug}`) ? '✓' : '○'} ${sectie.titel}`),
-          ),
+          ...les.secties.map((sectie) => el('li', {}, `${bekeken.has(`les${les.nummer}/${sectie.slug}`) ? '✓' : '○'} ${sectie.titel}`)),
         ),
       );
     });
 
-    delen.push(el('h4', { style: 'margin: 0.5rem 0 0.25rem' }, 'Spelresultaten'));
+    delen.push(el('h4', { class: 'detail-kop' }, 'Spelletjes'));
+    const bekend = SPELLEN.map((spel) => ({ id: spel.id, titel: spel.titel }));
+    stand.forEach((_, id) => {
+      if (!bekend.some((spel) => spel.id === id)) bekend.push({ id, titel: id });
+    });
 
-    if (!resultaten.length) {
-      delen.push(el('p', { class: 'melding', style: 'margin: 0' }, 'Nog geen spelresultaten.'));
-      return el('div', {}, ...delen);
-    }
-
-    const groepen = groepeerPerLes(resultaten);
-    Object.keys(groepen)
-      .sort((a, b) => Number(a) - Number(b))
-      .forEach((les) => {
-        delen.push(
-          el('h5', { style: 'margin: 0.5rem 0 0.25rem' }, `Les ${les}`),
-          el(
-            'ul',
-            { class: 'les-voortgang' },
-            ...groepen[les]
-              .slice()
-              .sort((a, b) => a.created_at.localeCompare(b.created_at))
-              .map((resultaat) => {
-                const duur = tijd(resultaat.duration_seconds);
-                return el(
-                  'li',
-                  {},
-                  `${resultaat.game_id}: ${resultaat.score} van ${resultaat.max_score}${duur ? `, tijd ${duur}` : ''} (${datum(resultaat.created_at)})`,
-                );
-              }),
-          ),
-        );
-      });
+    delen.push(
+      el(
+        'ul',
+        { class: 'spel-lijst' },
+        ...bekend.map((spel) => {
+          const gegevens = stand.get(spel.id);
+          if (!gegevens) {
+            return el('li', {}, el('strong', {}, spel.titel), el('span', { class: 'badge' }, 'Nog niet gespeeld'));
+          }
+          return el(
+            'li',
+            {},
+            el('strong', {}, spel.titel),
+            el('span', { class: 'badge badge-goed' }, `${gegevens.keer}× gespeeld`),
+            el('span', {}, `Beste: ${scoreTekst(gegevens.beste)}`),
+            el('span', {}, `Laatste: ${scoreTekst(gegevens.laatste)} (${datum(gegevens.laatste.created_at)})`),
+          );
+        }),
+      ),
+    );
 
     return el('div', {}, ...delen);
   };
 
   const leerlingRijen = (leerling) => {
-    const resultaten = leerling.game_results || [];
-    const score = resultaten.reduce((som, resultaat) => som + resultaat.score, 0);
-    const maximum = resultaten.reduce((som, resultaat) => som + resultaat.max_score, 0);
-    const gemiddelde = maximum ? `${Math.round((score / maximum) * 100)}%` : '–';
     const detailId = `details-${leerling.id}`;
-
-    const knop = el(
-      'button',
-      { class: 'tabel-knop', type: 'button', 'aria-expanded': 'false', 'aria-controls': detailId },
-      leerling.name,
-    );
-    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '5' }, resultatenDetail(leerling)));
+    const knop = el('button', { class: 'tabel-knop', type: 'button', 'aria-expanded': 'false', 'aria-controls': detailId }, leerling.name);
+    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '4' }, resultatenDetail(leerling)));
 
     knop.addEventListener('click', () => {
       const open = knop.getAttribute('aria-expanded') === 'true';
@@ -580,10 +675,9 @@
         'tr',
         {},
         el('td', {}, knop),
-        el('td', {}, datum(leerling.created_at)),
         el('td', {}, lesSamenvatting(leerling)),
-        el('td', {}, String(resultaten.length)),
-        el('td', {}, gemiddelde),
+        el('td', {}, spelSamenvatting(leerling)),
+        el('td', {}, gemiddeldeScore(leerling)),
       ),
       detail,
     ];
@@ -648,7 +742,12 @@
       });
 
       inhoud.replaceChildren(
-        el('p', { class: 'klas-meta' }, `${data.length} ${data.length === 1 ? 'leerling' : 'leerlingen'} aangemeld`),
+        el(
+          'p',
+          { class: 'klas-meta' },
+          `${data.length} ${data.length === 1 ? 'leerling' : 'leerlingen'} aangemeld. Klik op een naam voor de details. `,
+          el('a', { href: `../leerling.html?voorbeeld=${klasId}`, target: '_blank', rel: 'noopener' }, 'Bekijk als leerling'),
+        ),
         el(
           'div',
           { class: 'tabel-wrap' },
@@ -662,10 +761,9 @@
                 'tr',
                 {},
                 el('th', { scope: 'col' }, 'Leerling'),
-                el('th', { scope: 'col' }, 'Aangemeld'),
-                el('th', { scope: 'col' }, 'Les afgerond'),
-                el('th', { scope: 'col' }, 'Spelresultaten'),
-                el('th', { scope: 'col' }, 'Gemiddelde score'),
+                el('th', { scope: 'col' }, 'Lessen'),
+                el('th', { scope: 'col' }, 'Spelletjes'),
+                el('th', { scope: 'col' }, 'Gemiddelde beste score'),
               ),
             ),
             el('tbody', {}, ...rijen),
@@ -762,8 +860,141 @@
     document.querySelector('.docent-gebruiker').replaceChildren(el('a', { href: 'login.html' }, 'Inloggen'));
   };
 
+  const GEZICHTEN = {
+    1: ['😞', 'Niet leuk'],
+    2: ['😕', 'Een beetje saai'],
+    3: ['😐', 'Gaat wel'],
+    4: ['🙂', 'Leuk'],
+    5: ['😄', 'Heel leuk'],
+  };
+
+  const langeDatum = (iso) =>
+    new Date(iso).toLocaleString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const doorstuurKnop = (soort, item, onderwerp, regels) => {
+    const adres = `mailto:${BEHEERDER_EMAIL}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(regels.join('\n'))}`;
+    const knop = el('a', { class: 'knop knop-klein knop-secundair', href: adres }, item.forwarded ? 'Opnieuw doorsturen' : 'Doorsturen naar beheerder');
+    const badge = el('span', { class: 'badge badge-goed', hidden: !item.forwarded }, 'Doorgestuurd');
+
+    knop.addEventListener('click', async () => {
+      const { error } = await db.rpc('mark_forwarded', { p_kind: soort, p_id: item.id });
+      if (error) return;
+      item.forwarded = true;
+      badge.hidden = false;
+      knop.textContent = 'Opnieuw doorsturen';
+    });
+
+    return { knop, badge };
+  };
+
+  const feedbackKaart = (item) => {
+    const leerling = item.students;
+    const klasNaam = leerling && leerling.classes ? leerling.classes.name : 'onbekende klas';
+    const wie = leerling ? `${leerling.name} (${klasNaam})` : 'Onbekende leerling';
+    const gezicht = GEZICHTEN[item.rating];
+    const regels = [
+      'Feedback van een leerling',
+      '',
+      `Pagina: les ${item.lesson_number}, feedback`,
+      `Datum: ${langeDatum(item.created_at)}`,
+      `Leerling: ${wie}`,
+      ...(gezicht ? [`Beoordeling: ${gezicht[1]} (${item.rating} van 5)`] : []),
+      '',
+      'Bericht:',
+      `"${item.message}"`,
+      ...(item.wants_to_know ? ['', 'Wil nog meer weten:', `"${item.wants_to_know}"`] : []),
+    ];
+    const { knop, badge } = doorstuurKnop('feedback', item, `Feedback les ${item.lesson_number} van ${wie}`, regels);
+
+    return el(
+      'article',
+      { class: 'kaart feedback-kaart' },
+      el(
+        'div',
+        { class: 'feedback-kop' },
+        el('span', { class: 'feedback-gezicht', 'aria-hidden': 'true' }, gezicht ? gezicht[0] : '💬'),
+        el(
+          'div',
+          {},
+          el('strong', {}, wie),
+          el('p', { class: 'klas-meta' }, `Les ${item.lesson_number} · ${langeDatum(item.created_at)}${gezicht ? ` · ${gezicht[1]}` : ''}`),
+        ),
+        badge,
+      ),
+      el('p', { class: 'feedback-tekst' }, item.message),
+      ...(item.wants_to_know
+        ? [el('p', { class: 'feedback-vraag' }, el('strong', {}, 'Wil nog meer weten: '), item.wants_to_know)]
+        : []),
+      el('div', { class: 'acties' }, knop),
+    );
+  };
+
+  const foutKaart = (item) => {
+    const wie = item.reporter_name || 'Anoniem';
+    const regels = [
+      'Foutmelding van een docent',
+      '',
+      `Pagina: ${item.page}`,
+      `Datum: ${langeDatum(item.created_at)}`,
+      `Gemeld door: ${wie}`,
+      '',
+      `Wat gebeurde er: ${item.what_happened}`,
+      '',
+      'Beschrijving:',
+      item.description,
+    ];
+    const { knop, badge } = doorstuurKnop('bug', item, `Foutmelding: ${item.page}`, regels);
+
+    return el(
+      'article',
+      { class: 'kaart feedback-kaart' },
+      el(
+        'div',
+        { class: 'feedback-kop' },
+        el('span', { class: 'feedback-gezicht', 'aria-hidden': 'true' }, '🐞'),
+        el('div', {}, el('strong', {}, item.page), el('p', { class: 'klas-meta' }, `${wie} · ${langeDatum(item.created_at)}`)),
+        badge,
+      ),
+      el('p', { class: 'feedback-tekst' }, el('strong', {}, `${item.what_happened}. `), item.description),
+      el('div', { class: 'acties' }, knop),
+    );
+  };
+
+  const initFeedback = async () => {
+    const sessie = await vereisSessie();
+    initKop(sessie);
+
+    const feedbackLijst = document.getElementById('feedback-lijst');
+    const foutenLijst = document.getElementById('fouten-lijst');
+
+    const [feedback, fouten] = await Promise.all([
+      db
+        .from('feedback')
+        .select('id, lesson_number, message, rating, wants_to_know, forwarded, created_at, students(name, classes(name))')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      db
+        .from('bug_reports')
+        .select('id, page, what_happened, description, reporter_name, forwarded, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200),
+    ]);
+
+    const toon = (antwoord, lijst, kaart, leeg) => {
+      if (antwoord.error) {
+        lijst.replaceChildren(el('p', { class: 'melding fout' }, ALGEMENE_FOUT));
+        return;
+      }
+      lijst.replaceChildren(...(antwoord.data.length ? antwoord.data.map(kaart) : [el('p', { class: 'melding' }, leeg)]));
+    };
+
+    toon(feedback, feedbackLijst, feedbackKaart, 'Er is nog geen feedback van leerlingen.');
+    toon(fouten, foutenLijst, foutKaart, 'Er zijn nog geen foutmeldingen.');
+  };
+
   const paginas = {
     login: initLogin,
+    feedback: initFeedback,
     dashboard: initDashboard,
     voortgang: initVoortgang,
     lessen: initLessen,

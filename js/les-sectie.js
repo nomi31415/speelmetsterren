@@ -61,8 +61,12 @@
 
   LesNav.bouw({ les, huidige: slug, open: isOpen, bekeken });
 
+  if (slug && Voorbeeld.isGesloten(nummer, slug)) {
+    hoofd.prepend(el('p', { class: 'voorbeeld-merk voorbeeld-merk-groot', role: 'note' }, 'Dit onderdeel is voor jouw klas nog niet open. Alleen jij ziet het in de voorbeeldweergave.'));
+  }
+
   const sectieLink = (sectie, tekst, secundair) => {
-    const dicht = !isOpen(sectie.slug);
+    const dicht = !isOpen(sectie.slug) || Voorbeeld.isGesloten(nummer, sectie.slug);
     return el(
       'a',
       {
@@ -88,8 +92,9 @@
   };
 
   const initSectie = () => {
+    const onderkant = document.getElementById('les-onderkant') || hoofd;
     if (alleOpenGedaan) {
-      hoofd.append(
+      onderkant.append(
         el(
           'aside',
           { class: 'afrond-banner' },
@@ -98,7 +103,7 @@
         ),
       );
     }
-    hoofd.append(knoppenBalk());
+    onderkant.append(knoppenBalk());
   };
 
   const initAfgerond = async () => {

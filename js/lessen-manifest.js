@@ -14,6 +14,11 @@ const LESSEN = [
   },
 ];
 
+const SPELLEN = [
+  { id: 'les1-planeten-manen', titel: 'Planeten met manen', les: 1, prototype: true },
+  { id: 'les1-zon', titel: 'De zon: waar of niet waar?', les: 1, prototype: true },
+];
+
 const Manifest = (() => {
   const les = (nummer) => LESSEN.find((item) => item.nummer === Number(nummer)) || null;
 

@@ -1,3 +1,154 @@
+const Voorbeeld = (() => {
+  const SLEUTEL = 'voorbeeld-klas';
+  const NUL_ID = '00000000-0000-0000-0000-000000000000';
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const SCHRIJVEND = ['record_visit', 'record_view', 'complete_lesson', 'save_game_result', 'submit_feedback'];
+  const NIVEAUS = { lesson1: 1, lesson2: 2, lesson3: 3, full: 3 };
+
+  let klasId = null;
+  let presentatie = false;
+  try {
+    const aangevraagd = new URLSearchParams(location.search).get('voorbeeld');
+    if (aangevraagd === 'presentatie') {
+      presentatie = true;
+      klasId = NUL_ID;
+    } else {
+      if (aangevraagd && UUID.test(aangevraagd)) sessionStorage.setItem(SLEUTEL, aangevraagd);
+      klasId = sessionStorage.getItem(SLEUTEL);
+    }
+  } catch (fout) {
+    void fout;
+  }
+
+  const actief = Boolean(klasId && UUID.test(klasId));
+  let klas = null;
+  let gesloten = new Set();
+  let lesGrens = 0;
+  let geladen = null;
+
+  const verlaat = () => {
+    if (presentatie) {
+      location.href = `${BASE}docenten/presenteren.html`;
+      return new Promise(() => {});
+    }
+    try {
+      sessionStorage.removeItem(SLEUTEL);
+    } catch (fout) {
+      void fout;
+    }
+    location.href = `${BASE}docenten/dashboard.html`;
+    return new Promise(() => {});
+  };
+
+  const laad = () => {
+    if (geladen) return geladen;
+    geladen = (async () => {
+      const { data: sessie } = await db.auth.getSession();
+      if (!sessie.session) {
+        location.replace(`${BASE}docenten/login.html`);
+        return new Promise(() => {});
+      }
+      if (presentatie) {
+        klas = { id: NUL_ID, name: 'Presentatie', access_level: 'full' };
+        lesGrens = 3;
+        gesloten = new Set();
+        return klas;
+      }
+      const [klasAntwoord, toegangAntwoord] = await Promise.all([
+        db.from('classes').select('id, name, access_level').eq('id', klasId).maybeSingle(),
+        db.from('section_access').select('lesson_number, section_slug, is_open').eq('class_id', klasId),
+      ]);
+      if (klasAntwoord.error || !klasAntwoord.data) return verlaat();
+      klas = klasAntwoord.data;
+      lesGrens = NIVEAUS[klas.access_level] || 0;
+      const rijen = new Map((toegangAntwoord.data || []).map((rij) => [`${rij.lesson_number}/${rij.section_slug}`, rij.is_open]));
+      gesloten = new Set();
+      LESSEN.forEach((les) =>
+        les.secties.forEach((sectie, positie) => {
+          const sleutel = `${les.nummer}/${sectie.slug}`;
+          const open = rijen.has(sleutel) ? rijen.get(sleutel) : positie === 0;
+          if (!open || les.nummer > lesGrens) gesloten.add(sleutel);
+        }),
+      );
+      return klas;
+    })();
+    return geladen;
+  };
+
+  const lessenLijst = async () => {
+    const { data, error } = await db.from('lesson_content').select('lesson_number, title').order('lesson_number');
+    if (error) throw error;
+    return data || [];
+  };
+
+  const antwoord = async (naam, argumenten) => {
+    await laad();
+    if (naam === 'get_student_session') {
+      return { data: [{ student_name: 'Voorbeeld', class_name: klas.name, access_level: klas.access_level }], error: null };
+    }
+    if (naam === 'get_lessons') return { data: await lessenLijst(), error: null };
+    if (naam === 'get_all_lessons') {
+      const lessen = await lessenLijst();
+      return { data: lessen.map((les) => ({ ...les, unlocked: true, voorbeeld_dicht: les.lesson_number > lesGrens })), error: null };
+    }
+    if (naam === 'get_section_access') {
+      const les = LESSEN.find((item) => item.nummer === Number(argumenten.p_lesson_number));
+      return { data: les ? les.secties.map((sectie) => ({ section_slug: sectie.slug, is_open: true })) : [], error: null };
+    }
+    if (naam === 'get_student_progress') return { data: null, error: null };
+    if (naam === 'get_lesson') {
+      return db.from('lesson_content').select('lesson_number, title, intro, body').eq('lesson_number', argumenten.p_lesson_number);
+    }
+    if (naam === 'get_articles') return db.from('articles').select('slug, title, intro').order('sort_order').order('id');
+    if (naam === 'get_article') return db.from('articles').select('slug, title, intro, body').eq('slug', argumenten.p_slug);
+    return null;
+  };
+
+  const koppelRpc = () => {
+    const echt = db.rpc.bind(db);
+    db.rpc = async (naam, argumenten) => {
+      if (SCHRIJVEND.includes(naam)) return { data: null, error: null };
+      try {
+        const gesimuleerd = await antwoord(naam, argumenten || {});
+        return gesimuleerd || echt(naam, argumenten);
+      } catch (fout) {
+        return { data: null, error: fout };
+      }
+    };
+  };
+
+  const toonBanner = () => {
+    const knop = el('button', { class: 'knop knop-klein', type: 'button' }, 'Terug naar docentenweergave');
+    knop.addEventListener('click', verlaat);
+    const banner = el(
+      'aside',
+      { class: 'voorbeeld-banner', 'aria-label': 'Voorbeeldweergave' },
+      el('span', { class: 'voorbeeld-tekst' }, 'Je bekijkt de leerlingweergave'),
+      knop,
+    );
+    document.body.append(banner);
+  };
+
+  if (actief) {
+    koppelRpc();
+    const start = () => {
+      if (presentatie) document.body.classList.add('presentatie-modus');
+      else toonBanner();
+    };
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start);
+  }
+
+  return {
+    actief,
+    klasId,
+    nulId: NUL_ID,
+    laad,
+    verlaat,
+    isGesloten: (les, slug) => actief && gesloten.has(`${les}/${slug}`),
+  };
+})();
+
 const Student = (() => {
   const SESSIE_SLEUTEL = 'leerling-sessie';
   const KANDIDAAT_SLEUTEL = 'kandidaat-code';
@@ -6,6 +157,7 @@ const Student = (() => {
   const VOORNAAM = /^[\p{L}][\p{L} '’-]*$/u;
 
   const get = () => {
+    if (Voorbeeld.actief) return { studentId: Voorbeeld.nulId, classId: Voorbeeld.klasId, voorbeeld: true };
     try {
       const sessie = JSON.parse(localStorage.getItem(SESSIE_SLEUTEL));
       return sessie && UUID.test(sessie.studentId) && UUID.test(sessie.classId) ? sessie : null;
@@ -64,6 +216,10 @@ const Student = (() => {
   };
 
   const uitloggen = () => {
+    if (Voorbeeld.actief) {
+      Voorbeeld.verlaat();
+      return;
+    }
     clear();
     kandidaat.clear();
     location.href = `${BASE}index.html`;
@@ -201,13 +357,13 @@ const Student = (() => {
     });
   };
 
-  const tegel = ({ href, symbool, titel, sub, vergrendeld }) =>
+  const tegel = ({ href, symbool, titel, sub, vergrendeld, voorbeeldDicht }) =>
     el(
       'li',
       {},
       el(
         'a',
-        { class: `tegel${vergrendeld ? ' vergrendeld' : ''}`, href },
+        { class: `tegel${vergrendeld ? ' vergrendeld' : ''}${voorbeeldDicht ? ' tegel-voorbeeld-dicht' : ''}`, href },
         el('span', { class: 'tegel-nummer', 'aria-hidden': 'true' }, symbool),
         el(
           'span',
@@ -283,7 +439,8 @@ const Student = (() => {
                 href: lesLink(les, voortgang),
                 symbool: String(les.lesson_number),
                 titel: les.title,
-                sub: lesSub(les, voortgang),
+                sub: les.voorbeeld_dicht ? 'Voor jouw klas nog niet open' : lesSub(les, voortgang),
+                voorbeeldDicht: Boolean(les.voorbeeld_dicht),
               })
             : tegel({
                 href: `lessen/vergrendeld.html?les=${les.lesson_number}`,

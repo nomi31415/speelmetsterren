@@ -1,7 +1,8 @@
 (() => {
-  const SELECTOR = '.moeilijk-woord';
+  const SELECTOR = '.moeilijk-woord, .moeilijk-woord-zwaar';
   const POPUP_ID = 'woord-uitleg';
   const MARGE = 12;
+  const BASIS = document.documentElement.dataset.base || '';
 
   let popup = null;
   let actief = null;
@@ -25,8 +26,17 @@
     const boven = rect.top - hoogte - 8;
     const past = onder + hoogte <= window.innerHeight - MARGE;
     const top = past || boven < MARGE ? onder : boven;
-    popup.style.left = `${Math.max(links, MARGE) + window.scrollX}px`;
-    popup.style.top = `${top + window.scrollY}px`;
+    popup.style.left = `${Math.max(links, MARGE) + window.pageXOffset}px`;
+    popup.style.top = `${top + window.pageYOffset}px`;
+  };
+
+  const paginaAdres = (woord) => {
+    const doel = new URL(BASIS + woord.dataset.pagina, location.href);
+    const les = document.body.dataset.les;
+    const sectie = document.body.dataset.sectie;
+    if (les) doel.searchParams.set('les', les);
+    if (sectie) doel.searchParams.set('van', sectie);
+    return doel.href;
   };
 
   const open = (woord) => {
@@ -38,7 +48,21 @@
     popup.id = POPUP_ID;
     popup.className = 'woord-popup';
     popup.setAttribute('role', 'note');
-    popup.textContent = uitleg;
+
+    const tekst = document.createElement('span');
+    tekst.textContent = uitleg;
+    popup.append(tekst);
+
+    if (woord.classList.contains('moeilijk-woord-zwaar') && woord.dataset.pagina) {
+      const meer = document.createElement('a');
+      meer.className = 'woord-meer';
+      meer.href = paginaAdres(woord);
+      meer.target = '_blank';
+      meer.rel = 'noopener noreferrer';
+      meer.textContent = 'Meer weten?';
+      popup.append(meer);
+    }
+
     popup.style.left = '0px';
     popup.style.top = '0px';
     document.body.append(popup);
@@ -76,7 +100,7 @@
       woord.focus();
       return;
     }
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.(SELECTOR)) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches && event.target.matches(SELECTOR)) {
       event.preventDefault();
       event.target.click();
     }

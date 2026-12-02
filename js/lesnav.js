@@ -21,6 +21,7 @@ const LesNav = (() => {
       el('span', { class: 'les-menu-nummer', 'aria-hidden': 'true' }, String(positie + 1)),
       el('span', { class: 'les-menu-tekst' }, sectie.titel),
       isOpen ? (isBekeken ? icoon('vink', 'les-menu-status') : null) : icoon('slot', 'les-menu-status'),
+      Voorbeeld.isGesloten(les.nummer, sectie.slug) ? el('span', { class: 'voorbeeld-merk' }, 'Dicht voor klas') : null,
     ].filter(Boolean);
 
     if (!isOpen) {

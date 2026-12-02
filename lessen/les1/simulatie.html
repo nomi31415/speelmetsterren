@@ -17,9 +17,126 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="simulatie">
-  <main id="les-inhoud" class="artikel les-inhoud">
-    <h1>Hoe beïnvloedt de zon het leven op aarde?</h1>
-    <p class="intro">De inhoud van dit onderdeel volgt in een volgende fase.</p>
+  <main id="les-inhoud" class="artikel les-breed">
+    <div class="tekstkolom">
+      <h1>Hoe beïnvloedt de zon het leven op aarde?</h1>
+      <p class="intro">Zonder de zon zou er geen leven zijn op de Aarde. Maar het mag ook niet te dichtbij of te ver weg zijn. Bouw je eigen zonnestelsel. Maak de zon groter of heter, schuif de Aarde heen en weer en kijk wat er gebeurt als dingen botsen.</p>
+    </div>
+
+    <section class="sb" aria-labelledby="sb-kop">
+      <h2 id="sb-kop" class="visueel-verborgen">Zonnestelsel-sandbox</h2>
+      <div class="sb-opmaak">
+        <div class="sb-podium" id="sb-podium">
+          <canvas id="sb-doek" class="sb-doek" tabindex="0" role="img" aria-label="Driedimensionale sandbox met de zon en de Aarde. Sleep om te draaien en scroll om te zoomen. Met de pijltjestoetsen draai je, met plus en min zoom je."></canvas>
+          <p id="sb-melding" class="sb-melding" role="status" hidden></p>
+          <div class="sb-meter">
+            <div class="sim-thermometer">
+              <div class="sim-balk" aria-hidden="true">
+                <span class="sim-zone sim-zone-ijs"></span>
+                <span class="sim-zone sim-zone-water"></span>
+                <span class="sim-zone sim-zone-kook"></span>
+                <span id="sb-markering" class="sim-markering"></span>
+              </div>
+              <div class="sim-balk-tekst" aria-hidden="true"><span>IJs</span><span>Vloeibaar water</span><span>Kokend</span></div>
+              <p class="sim-temperatuur"><span class="visueel-verborgen">Temperatuur op de Aarde: </span><strong id="sb-graden"></strong></p>
+            </div>
+
+            <p id="sb-uitleg" class="sim-uitleg"></p>
+          </div>
+          <p class="sb-hulp" aria-hidden="true">Sleep om te draaien. Scroll of knijp om te zoomen.</p>
+          <div class="sb-camera" role="group" aria-label="Camera">
+            <button class="knop knop-klein knop-secundair" type="button" data-kijk="overzicht" aria-pressed="true">Overzicht</button>
+            <button class="knop knop-klein knop-secundair" type="button" data-kijk="aarde" aria-pressed="false">Volg de Aarde</button>
+          </div>
+          <p id="sb-terugval" class="sb-terugval" hidden>Je apparaat kan de 3D-sandbox nu niet laten zien. Probeer een andere browser, of laad de pagina opnieuw. Lees ondertussen de uitleg hieronder.</p>
+        </div>
+
+        <div class="sb-bediening">
+          <div class="sb-tabs" role="group" aria-label="Wat wil je aanpassen?">
+            <button class="knop knop-klein knop-secundair" type="button" data-doel="zon" aria-pressed="true">De zon</button>
+            <button class="knop knop-klein knop-secundair" type="button" data-doel="aarde" aria-pressed="false">De Aarde</button>
+          </div>
+
+          <div class="sb-paneel" id="sb-paneel-zon">
+            <div class="sim-regel">
+              <label for="sb-zon-massa">Massa van de zon</label>
+              <input id="sb-zon-massa" type="range" min="-1" max="1" step="0.01" value="0">
+              <output for="sb-zon-massa"></output>
+            </div>
+            <div class="sim-regel">
+              <label for="sb-zon-grootte">Straal van de zon</label>
+              <input id="sb-zon-grootte" type="range" min="0.3" max="4" step="0.05" value="1">
+              <output for="sb-zon-grootte"></output>
+            </div>
+            <div class="sim-regel">
+              <label for="sb-zon-temperatuur">Warmte van de zon</label>
+              <input id="sb-zon-temperatuur" type="range" min="3000" max="12000" step="100" value="5800">
+              <output for="sb-zon-temperatuur"></output>
+            </div>
+            <p class="sb-regel-info" id="sb-zon-info"></p>
+          </div>
+
+          <div class="sb-paneel" id="sb-paneel-aarde" hidden>
+            <div class="sim-regel">
+              <label for="sb-aarde-massa">Massa van de Aarde</label>
+              <input id="sb-aarde-massa" type="range" min="-1" max="1" step="0.01" value="0">
+              <output for="sb-aarde-massa"></output>
+            </div>
+            <div class="sim-regel">
+              <label for="sb-aarde-grootte">Straal van de Aarde</label>
+              <input id="sb-aarde-grootte" type="range" min="0.4" max="3" step="0.05" value="1">
+              <output for="sb-aarde-grootte"></output>
+            </div>
+            <div class="sim-regel">
+              <label for="sb-aarde-afstand">Afstand tot de zon</label>
+              <input id="sb-aarde-afstand" type="range" min="45" max="400" step="1" value="150">
+              <output for="sb-aarde-afstand"></output>
+            </div>
+            <div class="sim-regel">
+              <label for="sb-aarde-dampkring">Warmte vasthouden (dampkring)</label>
+              <input id="sb-aarde-dampkring" type="range" min="0" max="10" step="0.1" value="3">
+              <output for="sb-aarde-dampkring"></output>
+            </div>
+            <p class="sb-regel-info" id="sb-aarde-info"></p>
+          </div>
+
+          <div class="sim-voorbeelden">
+            <div class="sim-knoppen">
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-asteroide">Asteroïde afvuren</button>
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-komeet">Komeet sturen</button>
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-planeet">Planeet afvuren</button>
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-stilzetten" aria-pressed="false">Aarde stilzetten</button>
+            </div>
+          </div>
+
+          <div class="sim-voorbeelden">
+            <div class="sb-opties">
+              <label class="sb-optie"><input type="checkbox" id="sb-leefzone" checked> Leefzone laten zien</label>
+              <label class="sb-optie"><input type="checkbox" id="sb-sporen" checked> Sporen laten zien</label>
+              <label class="sb-optie"><input type="checkbox" id="sb-netjes" checked> Baan netjes rond houden</label>
+            </div>
+            <div class="sim-knoppen sb-tijd">
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-pauze" aria-pressed="false">Pauze</button>
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-snelheid">Snelheid: normaal</button>
+              <button class="knop knop-klein knop-secundair" type="button" id="sb-opnieuw">Opnieuw beginnen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tekstkolom">
+      <section>
+        <h2>Waarom is de Aarde zo bijzonder?</h2>
+        <p>De Aarde staat op precies de goede afstand van de zon. Hier is het niet te koud en niet te heet. Daardoor blijft water vloeibaar. Alle leven op de Aarde heeft vloeibaar water nodig.</p>
+        <p>De <span class="moeilijk-woord" data-uitleg="De dampkring is de laag lucht rondom een planeet.">dampkring</span> werkt als een deken. Hij houdt een deel van de warmte van de zon vast. Zonder dampkring zou het op de Aarde ongeveer 18 graden onder nul zijn.</p>
+        <p>Op Venus is de dampkring heel dik. Daardoor wordt het er ruim 460 graden. Dat is heter dan op Mercurius, terwijl Venus verder van de zon staat.</p>
+        <p>De groene ring in de sandbox is de <span class="moeilijk-woord" data-uitleg="De leefzone is het gebied rond een ster waar het niet te warm en niet te koud is voor vloeibaar water.">leefzone</span>. Maak de zon heter of groter en je ziet de ring naar buiten schuiven. Dan moet de Aarde ook verder weg om leefbaar te blijven.</p>
+        <p class="sim-noot">Deze sandbox is een vereenvoudigd model. De afstanden en groottes zijn niet op schaal, anders zou je de Aarde niet kunnen zien. Echte planeten hebben ook wolken, oceanen en vulkanen die de temperatuur beïnvloeden.</p>
+      </section>
+
+      <div id="les-onderkant"></div>
+    </div>
   </main>
 
   <script src="../../js/offline.js"></script>
@@ -30,6 +147,7 @@
   <script src="../../js/student.js"></script>
   <script src="../../js/woorden.js"></script>
   <script src="../../js/lesnav.js"></script>
+  <script src="../../js/simulatie.js"></script>
   <script src="../../js/les-sectie.js"></script>
 </body>
 </html>
