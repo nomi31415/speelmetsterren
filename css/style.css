@@ -26,27 +26,6 @@
   --welkom-foto: url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2000&q=80");
 }
 
-body.docent {
-  --lettertype: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --achtergrond: #f4f6fa;
-  --achtergrond-pagina: #f4f6fa;
-  --vlak: #ffffff;
-  --vlak-sterk: #ffffff;
-  --rand: #c9d1e0;
-  --tekst: #1c2434;
-  --tekst-zacht: #4a5570;
-  --accent: #2457c5;
-  --op-accent: #ffffff;
-  --link: #1b47a3;
-  --fout: #b3261e;
-  --succes: #1b7a43;
-  --focus: #1b47a3;
-  --veld-achtergrond: #ffffff;
-  --veld-tekst: #1c2434;
-  --straal: 0.6rem;
-  font-size: 1rem;
-}
-
 *,
 *::before,
 *::after {
@@ -89,7 +68,8 @@ body.docent {
   font-size: 1rem;
 }
 
-body.leerling::before {
+body.leerling::before,
+body.docent::before {
   content: "";
   position: fixed;
   top: 0;
@@ -543,7 +523,8 @@ textarea.veld {
   gap: 0.5rem 1.5rem;
   padding: 0.5rem 1.25rem;
   border-bottom: 1px solid var(--rand);
-  background: var(--vlak);
+  background: var(--vlak-sterk);
+  backdrop-filter: blur(8px);
 }
 
 .docent-merk {
@@ -573,7 +554,7 @@ textarea.veld {
 }
 
 .docent-nav a:hover {
-  background: var(--achtergrond);
+  background: var(--vlak);
 }
 
 .docent-nav a[aria-current="page"] {
@@ -1173,7 +1154,7 @@ body.met-les-balk {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(10, 14, 44, 0.6);
+  background: rgba(5, 7, 24, 0.75);
 }
 
 .modal {
@@ -1182,10 +1163,11 @@ body.met-les-balk {
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   padding: 1.5rem;
+  border: 1px solid var(--rand);
   border-radius: var(--straal);
-  background: var(--vlak);
+  background: var(--menu-achtergrond);
   color: var(--tekst);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
 .modal h2 {
@@ -3039,3 +3021,276 @@ body.docent.presentatie {
 .pr-met-notities .pr-planeet-tekst .pr-feiten > div { padding: 0.3rem 0.8rem; }
 .pr-met-notities .pr-bol { width: min(22vw, 32vh); }
 .pr-met-notities .pr-podium { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+
+.pr-dia-titelkaart { align-items: center; text-align: center; gap: min(3vh, 2vw); }
+.pr-dia-titelkaart .pr-dia-titel { font-size: min(10vw, 17vh); }
+.pr-titel-symbool { font-size: min(12vw, 20vh); line-height: 1; filter: drop-shadow(0 0 2rem rgba(255, 201, 77, 0.6)); }
+
+.pr-kaarten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: min(2.4vw, 3vh); }
+.pr-kaart {
+  padding: min(2.4vw, 3.4vh);
+  border-radius: 1.4rem;
+  background: linear-gradient(170deg, var(--kaart-kleur), rgba(7, 10, 36, 0.85));
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: min(1.4vh, 1vw);
+}
+.pr-kaart-symbool { font-size: min(5vw, 9vh); line-height: 1; }
+.pr-kaart h2 { margin: 0; font-size: min(3.8vw, 6.6vh); font-weight: 900; }
+.pr-kaart p { margin: 0; font-size: min(2.5vw, 4.4vh); line-height: 1.3; font-weight: 700; }
+
+@media (max-width: 52rem) {
+  .pr-kaarten { grid-template-columns: 1fr; }
+}
+
+.pr-podium { flex-direction: column; justify-content: center; align-items: center; }
+.pr-podium > .pr-timer { position: static; align-self: flex-end; flex-direction: row; align-items: center; gap: 1rem; padding: 0.3rem 0.9rem; margin-bottom: min(1vh, 0.6rem); }
+.pr-podium > .pr-timer .pr-timer-cijfers { font-size: min(4.4vw, 7.6vh); }
+.pr-podium:has(.pr-timer) .pr-dia { padding-top: 0; }
+.pr-podium[data-beamer] > .pr-timer { opacity: 0.92; }
+
+.pr-dia-media { max-width: 96rem; }
+.pr-media-rij { display: flex; align-items: center; gap: clamp(1.2rem, 4vw, 4rem); width: 100%; }
+.pr-media-tekst { flex: 1 1 50%; display: flex; flex-direction: column; gap: min(2vh, 1.4vw); min-width: 0; }
+.pr-media-tekst .pr-dia-titel { font-size: min(5.2vw, 9vh); }
+.pr-media-tekst .pr-dia-onder { font-size: min(2.4vw, 4vh); }
+.pr-media-tekst .pr-punten { font-size: min(3.1vw, 5.4vh); gap: min(1.2vh, 0.8vw); }
+.pr-media-beeld { flex: 1 1 46%; display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.pr-media-beeld img, .pr-video { width: 100%; display: block; object-fit: contain; border-radius: 1rem; background: #000; border: 2px solid rgba(255, 255, 255, 0.25); }
+.pr-figuur { margin: 0; position: relative; }
+.pr-figuur figcaption, .pr-reeks-beeld figcaption {
+  margin-top: 0.4rem;
+  font-size: min(2vw, 3.4vh);
+  font-weight: 800;
+  color: #ffe9a8;
+  text-align: center;
+}
+.pr-media-n1 img { max-height: 56vh; }
+.pr-media-n2 img, .pr-media-n2 .pr-video { max-height: 30vh; }
+.pr-media-n3 img, .pr-media-n3 .pr-video { max-height: 20vh; }
+.pr-met-notities .pr-media-n1 img { max-height: 42vh; }
+.pr-met-notities .pr-media-n2 img, .pr-met-notities .pr-media-n2 .pr-video { max-height: 24vh; }
+.pr-podium:has(.pr-timer) .pr-media-n1 img { max-height: 46vh; }
+.pr-podium:has(.pr-timer) .pr-media-n2 img, .pr-podium:has(.pr-timer) .pr-media-n2 .pr-video { max-height: 26vh; }
+.pr-met-notities .pr-podium:has(.pr-timer) .pr-media-n1 img { max-height: 34vh; }
+.pr-met-notities .pr-podium:has(.pr-timer) .pr-media-n2 img, .pr-met-notities .pr-podium:has(.pr-timer) .pr-media-n2 .pr-video { max-height: 19vh; }
+
+.pr-dia-media-alleen .pr-media-rij { justify-content: center; }
+.pr-dia-media-alleen .pr-media-beeld { flex-direction: row; flex: 1 1 100%; }
+.pr-dia-media-alleen .pr-figuur { flex: 1 1 0; min-width: 0; }
+.pr-dia-media-alleen .pr-media-n2 img { max-height: 46vh; }
+.pr-met-notities .pr-dia-media-alleen .pr-media-n2 img { max-height: 34vh; }
+
+.pr-dia-reeks { align-items: center; text-align: center; }
+.pr-dia-reeks .pr-dia-titel { font-size: min(5vw, 8.5vh); }
+.pr-dia-reeks-actief .pr-dia-titel { font-size: min(3.6vw, 6vh); }
+.pr-reeks-start { display: flex; flex-direction: column; align-items: center; gap: min(4vh, 2.4vw); padding: min(4vh, 3vw) 0; }
+.pr-reeks-beeld { margin: 0; max-width: 100%; }
+.pr-reeks-beeld img { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto; border-radius: 1rem; border: 2px solid rgba(255, 255, 255, 0.25); background: #000; }
+.pr-reeks-beeld figcaption { font-size: min(3.4vw, 5.8vh); }
+.pr-met-notities .pr-reeks-beeld img { max-height: 38vh; }
+.pr-podium:has(.pr-timer) .pr-reeks-beeld img { max-height: 40vh; }
+.pr-met-notities .pr-podium:has(.pr-timer) .pr-reeks-beeld img { max-height: 30vh; }
+.pr-reeks-mini { margin: 0; padding: 0; list-style: none; display: flex; gap: 0.6rem; justify-content: center; }
+.pr-reeks-mini li { width: min(9vw, 14vh); aspect-ratio: 4 / 3; border-radius: 0.6rem; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.3); opacity: 0.6; }
+.pr-reeks-mini li img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-reeks-mini .pr-reeks-mini-huidig { opacity: 1; border-color: var(--accent); }
+
+@media (max-width: 52rem) {
+  .pr-media-rij { flex-direction: column; }
+  .pr-media-beeld, .pr-media-tekst { flex: 0 0 auto; width: 100%; }
+  .pr-dia-media-alleen .pr-media-beeld { flex-direction: column; }
+  .pr-podium > .pr-timer { align-self: stretch; justify-content: space-between; }
+  .pr-media-n1 img, .pr-media-n2 img, .pr-media-n2 .pr-video, .pr-media-n3 img, .pr-media-n3 .pr-video { max-height: 30vh; }
+}
+
+.pr-podium { justify-content: flex-start; }
+.pr-podium > .pr-dia { margin-block: auto; }
+.pr-notities { max-height: 20vh; }
+.pr-media-tekst .pr-dia-titel { font-size: min(4.4vw, 7.6vh); }
+.pr-met-notities .pr-media-tekst .pr-dia-titel { font-size: min(3.8vw, 6.4vh); }
+.pr-met-notities .pr-media-tekst .pr-punten { font-size: min(2.8vw, 4.8vh); }
+.pr-met-notities .pr-podium:has(.pr-timer) .pr-reeks-beeld img { max-height: 25vh; }
+.pr-met-notities .pr-reeks-beeld figcaption { font-size: min(2.6vw, 4.4vh); }
+.pr-met-notities .pr-reeks-mini li { width: min(6vw, 9vh); }
+.pr-met-notities .pr-dia-reeks-actief .pr-dia-titel { font-size: min(3.2vw, 5.4vh); }
+.pr-met-notities .pr-dia-reeks .pr-dia-onder { font-size: min(2vw, 3.4vh); }
+
+.pr-met-notities .pr-podium:has(.pr-timer) .pr-reeks-beeld img { max-height: 20vh; }
+.pr-met-notities .pr-reeks-start { padding: 0; }
+
+.pr-aangepast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 1.2rem;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: var(--straal);
+  background: var(--vlak);
+}
+.pr-aangepast p { margin: 0; flex: 1 1 16rem; }
+.pr-poster-nieuw { align-items: center; justify-content: center; background: transparent; border-style: dashed; }
+.pr-poster-plus { font-size: 4rem; font-weight: 900; line-height: 1; color: var(--accent); }
+
+.pr-editor {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(30rem, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: #fbf9ff;
+  color: #1b1445;
+  border-left: 4px solid var(--accent);
+  box-shadow: -0.6rem 0 2rem rgba(0, 0, 0, 0.45);
+}
+.pr-editor[hidden] { display: none; }
+body.pr-editor-open .pr-speler { margin-right: min(30rem, 100vw); }
+.pr-editor-kop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; background: #1b1445; color: #fff; }
+.pr-editor-kop h2 { margin: 0; font-size: 1.15rem; }
+.pr-editor .pr-knop { background: #fff; color: #1b1445; border-color: #bdb4e8; min-height: 2.6rem; }
+.pr-editor .pr-knop:hover { background: #efe9ff; }
+.pr-editor .pr-knop-hoofd, .pr-editor .pr-knop-aan { background: var(--accent); border-color: var(--accent); color: #1b1445; }
+.pr-editor-kop .pr-knop { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+.pr-editor-scroll { flex: 1 1 auto; overflow-y: auto; padding: 0.8rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.pr-editor h3 { margin: 0.6rem 0 0; font-size: 1rem; }
+.pr-veld { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.9rem; }
+.pr-veld input, .pr-veld textarea, .pr-veld select, .pr-editor-toevoegen select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 2px solid #bdb4e8;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #1b1445;
+  font: inherit;
+  font-weight: 400;
+}
+.pr-veld textarea { resize: vertical; }
+.pr-veld small, .pr-editor-voet small { font-weight: 400; color: #4b4380; }
+.pr-veldgroep { display: flex; flex-direction: column; gap: 0.7rem; }
+.pr-editor-blok { border: 2px solid #bdb4e8; border-radius: 0.8rem; padding: 0.5rem 0.8rem 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.pr-editor-blok summary { cursor: pointer; font-weight: 800; margin-bottom: 0.5rem; }
+.pr-editor-lijst { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.pr-editor-rij { display: flex; gap: 0.3rem; align-items: stretch; }
+.pr-editor-rij-huidig .pr-editor-naam { border-color: var(--accent); background: #fff3cf; }
+.pr-editor-naam { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 2px solid #d8d2f2; border-radius: 0.6rem; background: #fff; color: #1b1445; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.pr-editor-naam span:nth-child(2) { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-editor-naam small { color: #4b4380; font-weight: 400; white-space: nowrap; }
+.pr-editor-nr { color: #6b3fa8; font-weight: 900; }
+.pr-editor-icoon { flex: 0 0 2.6rem; border: 2px solid #d8d2f2; border-radius: 0.6rem; background: #fff; color: #1b1445; font: inherit; font-weight: 800; cursor: pointer; }
+.pr-editor-icoon:hover:not(:disabled) { background: #efe9ff; }
+.pr-editor-icoon:disabled { opacity: 0.35; cursor: not-allowed; }
+.pr-editor-gevaar:hover:not(:disabled) { background: #ffe0e0; }
+.pr-editor .pr-editor-gevaar-knop { border-color: #c0392b; color: #a02317; }
+.pr-editor-toevoegen { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pr-editor-toevoegen select { flex: 1 1 12rem; width: auto; }
+.pr-editor-voet { padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px)); border-top: 2px solid #d8d2f2; display: flex; flex-direction: column; gap: 0.5rem; background: #f1edff; }
+.pr-editor-melding { margin: 0; font-size: 0.9rem; font-weight: 700; color: #1d6a3c; }
+.pr-editor-fout { color: #a02317; }
+.pr-editor-knoppen { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+@media (max-width: 52rem) {
+  body.pr-editor-open .pr-speler { margin-right: 0; }
+}
+
+.pr-podium { overflow: hidden; }
+@media (max-width: 52rem) {
+  .pr-podium { overflow-y: auto; }
+}
+
+.pr-bewerken .pr-bewerkbaar { outline: 2px dashed transparent; outline-offset: 0.2em; border-radius: 0.25em; cursor: text; }
+.pr-bewerken .pr-bewerkbaar:hover { outline-color: rgba(255, 233, 168, 0.7); }
+.pr-bewerken .pr-bewerkbaar:focus { outline: 3px solid var(--accent); background: rgba(255, 255, 255, 0.08); }
+.pr-bewerken .pr-bewerkbaar:empty::before { content: "Typ hier"; opacity: 0.5; }
+.pr-bewerken .pr-timer, .pr-bewerken .pr-voet { opacity: 1; }
+.pr-editor-tip { margin: 0; padding: 0.6rem 0.8rem; border-radius: 0.7rem; background: #fff3cf; border: 2px solid var(--accent); font-size: 0.9rem; }
+.pr-editor-kop .pr-editor-ongedaan:disabled { opacity: 0.4; }
+.pr-editor .pr-knop-klein { min-height: 2.2rem; padding: 0.2rem 0.8rem; font-size: 0.85rem; align-self: flex-start; }
+.pr-groepkop { font-weight: 800; font-size: 0.9rem; }
+.pr-rij { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.5rem; border: 2px solid #d8d2f2; border-radius: 0.7rem; background: #fff; }
+.pr-rij-mini { flex: 0 0 4.2rem; width: 4.2rem; height: 3.2rem; object-fit: cover; border-radius: 0.5rem; background: #000; display: grid; place-items: center; font-size: 1.6rem; }
+.pr-rij-velden { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.pr-rij-velden input { width: 100%; padding: 0.4rem 0.5rem; border: 2px solid #bdb4e8; border-radius: 0.5rem; background: #fff; color: #1b1445; font: inherit; font-size: 0.9rem; }
+.pr-rij-velden input[type="color"] { height: 2.2rem; padding: 0.1rem; }
+.pr-rij-acties { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.25rem; }
+.pr-rij-acties .pr-editor-icoon { flex: 0 0 auto; width: 2.2rem; height: 2.2rem; }
+
+.pr-kiezer { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 1rem; background: rgba(7, 10, 36, 0.75); }
+.pr-kiezer-venster { width: min(52rem, 100%); max-height: 90vh; display: flex; flex-direction: column; background: #fbf9ff; color: #1b1445; border-radius: 1rem; overflow: hidden; border: 3px solid var(--accent); }
+.pr-kiezer-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; }
+.pr-kiezer-kaart { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem; border: 2px solid #d8d2f2; border-radius: 0.7rem; background: #fff; color: #1b1445; font: inherit; cursor: pointer; text-align: left; }
+.pr-kiezer-kaart:hover, .pr-kiezer-kaart:focus-visible { border-color: var(--accent); outline: none; background: #fff3cf; }
+.pr-kiezer-kaart img, .pr-kiezer-film { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; background: #000; display: grid; place-items: center; font-size: 2rem; }
+.pr-kiezer-kaart small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4b4380; }
+.pr-editor-kop .pr-knop { white-space: nowrap; padding: 0.4rem 0.8rem; }
+
+.pr-tekst-klein :is(.pr-punten, .pr-dia-onder, .pr-groot, .pr-antwoord, .pr-feiten dd, .pr-feiten dt, .pr-kaart p, .pr-kolom h2, .pr-reeks-beeld figcaption, .pr-figuur figcaption) { zoom: 0.8; }
+.pr-tekst-groot :is(.pr-punten, .pr-dia-onder, .pr-groot, .pr-antwoord, .pr-feiten dd, .pr-feiten dt, .pr-kaart p, .pr-kolom h2, .pr-reeks-beeld figcaption, .pr-figuur figcaption) { zoom: 1.25; }
+.pr-beeld-klein .pr-media-beeld { flex-basis: 30%; }
+.pr-beeld-klein .pr-media-tekst { flex-basis: 65%; }
+.pr-beeld-groot .pr-media-beeld { flex-basis: 62%; }
+.pr-beeld-groot .pr-media-tekst { flex-basis: 36%; }
+.pr-dia-media-alleen.pr-beeld-klein .pr-media-beeld { max-width: 65%; margin-inline: auto; }
+.pr-beeld-klein .pr-reeks-beeld img { max-height: 32vh; }
+.pr-beeld-groot .pr-reeks-beeld img { max-height: 62vh; }
+.pr-beeld-klein .pr-planeet-beeld { flex-basis: min(24vw, 36vh); }
+.pr-beeld-groot .pr-planeet-beeld { flex-basis: min(42vw, 60vh); }
+@media (min-width: 832px) {
+  .pr-beeld-links .pr-media-rij, .pr-beeld-links.pr-dia-planeet { flex-direction: row-reverse; }
+}
+
+.pr-eigen-label { display: block; margin: 0.6rem 0 0.2rem; font-weight: 800; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.pr-eigen-notitie { width: 100%; box-sizing: border-box; padding: 0.5rem 0.7rem; border: 2px solid #c9a63f; border-radius: 0.6rem; background: #fffdf2; color: #1b1445; font: inherit; font-size: 1rem; resize: vertical; }
+
+.pr-aangepast .pr-knop { white-space: nowrap; }
+.pr-aangepast-voorbeeld { border-color: #4fd1a5; }
+
+.pr-offline { margin-top: 1rem; }
+.pr-offline-lijst { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.pr-offline-lijst li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: var(--straal); }
+.pr-offline-naam { flex: 1 1 14rem; font-weight: 800; }
+.pr-offline-status { flex: 1 1 14rem; font-size: 0.9rem; opacity: 0.85; }
+
+.pr-editor-tabs { display: flex; background: #e9e3ff; border-bottom: 2px solid #bdb4e8; }
+.pr-editor-tab { flex: 1 1 0; min-height: 2.8rem; padding: 0.4rem 0.3rem; border: 0; border-bottom: 4px solid transparent; background: transparent; color: #1b1445; font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+.pr-editor-tab:hover { background: #f5f1ff; }
+.pr-editor-tab-actief { border-bottom-color: var(--accent); background: #fbf9ff; }
+.pr-editor-scroll > .pr-knop { align-self: flex-start; }
+
+.pr-beheer-achter { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem; background: rgba(7, 10, 36, 0.78); }
+.pr-beheer { width: min(46rem, 100%); max-height: 92vh; overflow-y: auto; padding: 1rem 1.2rem 1.4rem; background: #fbf9ff; color: #1b1445; border: 3px solid var(--accent); border-radius: 1rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.pr-beheer h2, .pr-beheer h3, .pr-beheer h4 { margin: 0; }
+.pr-beheer section { display: flex; flex-direction: column; gap: 0.6rem; }
+.pr-beheer-kopbalk { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pr-beheer .pr-knop { background: #fff; color: #1b1445; border-color: #bdb4e8; min-height: 2.6rem; }
+.pr-beheer .pr-knop:hover:not(:disabled) { background: #efe9ff; }
+.pr-beheer .pr-knop-aan { background: var(--accent); border-color: var(--accent); }
+.pr-beheer .pr-knop:disabled { opacity: 0.45; cursor: not-allowed; }
+.pr-beheer input[type="text"] { width: 100%; box-sizing: border-box; padding: 0.55rem 0.7rem; border: 2px solid #bdb4e8; border-radius: 0.6rem; background: #fff; color: #1b1445; font: inherit; }
+.pr-beheer .hint { margin: 0; color: #4b4380; }
+.pr-beheer-melding { margin: 0; padding: 0.6rem 0.8rem; border-radius: 0.7rem; background: #e3f7ec; border: 2px solid #1d6a3c; font-weight: 700; }
+.pr-beheer-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.pr-beheer-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0.8rem; border: 2px solid #d8d2f2; border-radius: 0.7rem; background: #fff; }
+.pr-beheer-rij small, .pr-beheer-kop small { display: block; color: #4b4380; }
+.pr-beheer-voorstel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem 0.9rem; border: 2px solid #d8d2f2; border-radius: 0.7rem; background: #fff; }
+.pr-beheer-kop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem; }
+.pr-beheer-toelichting { margin: 0; font-style: italic; }
+.pr-beheer-afl ul { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.pr-beheer-afl li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pr-beheer-acties { display: flex; justify-content: flex-end; }
+
+.pr-notities { display: flex; gap: 1.2rem; overflow: hidden; }
+.pr-notities-standaard { flex: 1 1 58%; min-width: 0; overflow-y: auto; }
+.pr-notities-eigen { flex: 1 1 42%; min-width: 0; display: flex; flex-direction: column; }
+.pr-notities-eigen .pr-eigen-label { margin-top: 0; }
+.pr-notities-eigen .pr-eigen-notitie { flex: 1 1 auto; min-height: 3.2rem; resize: none; }
+@media (max-width: 831px) {
+  .pr-notities { flex-direction: column; overflow-y: auto; }
+  .pr-notities-standaard { overflow: visible; flex: 0 0 auto; }
+  .pr-notities-eigen .pr-eigen-notitie { min-height: 5rem; }
+}
