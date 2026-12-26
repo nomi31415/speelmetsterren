@@ -37,24 +37,28 @@ const PRESENTATIES = [
           {
             type: 'tekst',
             titel: 'Waarom zijn wij hier?',
+            stapsgewijs: true,
             punten: ['Voor ons profielwerkstuk (PWS): een groot eindproject op de middelbare school', 'Wij onderzoeken: hoe geef je een leuke en leerzame les?', 'Wij willen jullie enthousiast maken over sterrenkunde'],
             notitie: 'Stel jezelf kort voor en vertel waarom je er bent. Houd het persoonlijk en kort: de klas wil snel zelf aan de slag.',
           },
           {
             type: 'tekst',
             titel: 'Onze 3 lessen',
+            stapsgewijs: true,
             punten: ['Les 1. Het zonnestelsel: onze buurt in de ruimte (vandaag)', 'Les 2. Buitenaards leven: zijn we alleen?', 'Les 3. De sterrenhemel: wat zie je ’s avonds?'],
             notitie: 'Les 1 is vandaag. Vertel kort dat er nog twee lessen volgen.',
           },
           {
             type: 'tekst',
             titel: 'Wat hopen we jullie mee te geven?',
+            stapsgewijs: true,
             punten: ['Verwondering: ontdekken hoe enorm het heelal is', 'Weten waar jij bent in dat heelal', 'Denken als een wetenschapper: kijken, voorspellen en testen', 'Durven vragen: geen enkele vraag is gek'],
             notitie: 'Benadruk het laatste punt: elke vraag is welkom, ook als die gek lijkt.',
           },
           {
             type: 'tekst',
             titel: 'Dit gaan we vandaag doen',
+            stapsgewijs: true,
             punten: ['Waar denk jij aan bij het heelal?', 'Op reis door ons zonnestelsel', 'De planetenrace', 'De zon in de spotlight', 'Zelf een zonnewijzer maken', 'Afsluiting: tips, tops en jullie vragen'],
             notitie: 'Geef een overzicht van het programma. Laat zien dat er uitleg is en twee opdrachten waarbij de leerlingen zelf aan de slag gaan.',
           },
@@ -62,6 +66,7 @@ const PRESENTATIES = [
             type: 'tekst',
             titel: 'Na vandaag kun jij…',
             ondertitel: 'Extra leerdoel: ik werk samen en durf een vraag te stellen',
+            stapsgewijs: true,
             punten: ['de 8 planeten in de goede volgorde noemen', 'uitleggen waarom de zon belangrijk is voor ons', 'vertellen hoe een zonnewijzer werkt'],
             notitie: 'Lees de leerdoelen samen voor. Aan het einde van de les kijken we of ze gehaald zijn.',
           },
@@ -98,7 +103,7 @@ const PRESENTATIES = [
           {
             type: 'reeks',
             titel: 'Hoe is het zonnestelsel ontstaan?',
-            ondertitel: '4,6 miljard jaar geleden',
+            punten: ['4,6 miljard jaar geleden'],
             beelden: [
               { src: 'afbeeldingen/les1/stofwolk.jpg', alt: 'Sterrenhemel met een stofwolk in de verte', onderschrift: 'Stofwolk' },
               { src: 'afbeeldingen/les1/nevel.jpg', alt: 'Een wolk van gas en stof waarin het samenklontert', onderschrift: 'Stofdeeltjes zoeken elkaar op' },
@@ -110,6 +115,7 @@ const PRESENTATIES = [
             type: 'media',
             titel: 'Ons zonnestelsel',
             ondertitel: 'Ons thuis in het heelal',
+            stapsgewijs: true,
             punten: ['De zon', 'Daar omheen 8 planeten', 'Is Pluto een planeet?'],
             video: { src: 'afbeeldingen/les1/zonnestelsel-banen.mp4', poster: 'afbeeldingen/les1/zonnestelsel-banen-poster.jpg', alt: 'Animatie van de planeten die om de zon draaien' },
             beelden: [{ src: 'afbeeldingen/les1/zonnestelsel.jpg', alt: 'De zon en alle acht planeten op een rij', onderschrift: '' }],
@@ -118,6 +124,7 @@ const PRESENTATIES = [
           {
             type: 'media',
             titel: 'De maan',
+            stapsgewijs: true,
             punten: ['Kraters', 'Maanfases', 'Eb en vloed'],
             video: { src: 'afbeeldingen/les1/maanfases.mp4', poster: 'afbeeldingen/les1/maanfases-poster.jpg', alt: 'Animatie van de maanfases' },
             beelden: [{ src: 'afbeeldingen/les1/maan.jpg', alt: 'De maan met kraters', onderschrift: '' }],
@@ -137,6 +144,7 @@ const PRESENTATIES = [
             type: 'tekst',
             titel: 'Opdracht 1: planetenrace',
             ondertitel: 'Wie zet de planeten het snelst in de goede volgorde?',
+            stapsgewijs: true,
             punten: ['Maak groepen van 8 tot 10 leerlingen', 'Iedereen krijgt een planeetkaart', 'Samen staan jullie in de goede volgorde'],
             notitie: 'Doel: de 8 planeten leren kennen terwijl de leerlingen actief bezig zijn, in plaats van dat wij lang praten. Zorg dat de planeetkaarten klaarliggen (8 per groep).',
           },
@@ -150,12 +158,14 @@ const PRESENTATIES = [
           {
             type: 'tekst',
             titel: 'Zo werkt de race',
+            stapsgewijs: true,
             punten: ['3 of 4 groepen strijden tegen elkaar', 'Eén leerling tegelijk loopt naar voren', 'Je zet je planeet op de goede plek in de rij', 'De eerste groep die klaar is en alles goed heeft wint'],
             notitie: 'Laat de groepen achter een startlijn staan. Controleer de volgorde na afloop samen met de klas. Houd de tijd in de gaten met de timer rechtsboven.',
           },
           {
             type: 'tekst',
             titel: 'Dit is de goede volgorde',
+            stapsgewijs: true,
             punten: ['Mercurius, Venus, Aarde, Mars', 'Jupiter, Saturnus, Uranus, Neptunus'],
             notitie: 'Toon deze slide pas na afloop. Bespreek wat er mis ging en welke planeten vaak verwisseld worden.',
           },
@@ -171,6 +181,7 @@ const PRESENTATIES = [
           {
             type: 'media',
             titel: 'De zon',
+            stapsgewijs: true,
             punten: ['Gloeiendhete bol gas', 'Aan de buitenkant: ' + ZON_CIJFERS.temperatuurOppervlak, 'In de kern: ' + ZON_CIJFERS.temperatuurKern, ZON_CIJFERS.vergelijkingAarde, 'Afstand tot de aarde: ' + ZON_CIJFERS.afstand + ' = 1 AE'],
             beelden: [{ src: 'afbeeldingen/les1/zon-groot.jpg', alt: 'De zon, een gloeiend hete bol gas', onderschrift: '' }],
             notitie: 'De cijfers staan bovenaan js/presentatie-config.js in ZON_CIJFERS en kun je daar aanpassen. 1 AE is een astronomische eenheid: de afstand van de aarde tot de zon. Laat de leerlingen eerst raden hoe heet de zon is. Kijk nooit recht in de zon, ook niet met een zonnebril.',
@@ -194,6 +205,7 @@ const PRESENTATIES = [
           {
             type: 'media',
             titel: 'Het belang van de zon',
+            stapsgewijs: true,
             punten: ['Zonder zon geen leven', 'Dan waren er geen planeten geweest', 'Geen leven op aarde', 'Dagelijkse toepassingen', 'Energie opwekken'],
             video: { src: 'afbeeldingen/les1/boom-zon.mp4', poster: 'afbeeldingen/les1/boom-zon-poster.jpg', alt: 'Animatie van een boom die groeit in het zonlicht' },
             beelden: [{ src: 'afbeeldingen/les1/zonnepanelen.jpg', alt: 'Zonnepanelen onder een blauwe lucht', onderschrift: '' }],
@@ -227,24 +239,28 @@ const PRESENTATIES = [
           {
             type: 'tekst',
             titel: 'Geen horloge, wat nu?',
+            stapsgewijs: true,
             punten: ['Vroeger had niemand een horloge of telefoon', 'Mensen keken naar de schaduwen van de zon', 'Vandaag maak jij je eigen zonnewijzer'],
             notitie: 'Laat de leerlingen eerst zelf raden hoe mensen vroeger de tijd bepaalden.',
           },
           {
             type: 'tekst',
             titel: 'Hoe werkt een zonnewijzer?',
+            stapsgewijs: true,
             punten: ['De aarde draait, daardoor lijkt de zon langs de hemel te bewegen', 'De schaduw van de wijzer schuift langzaam mee', 'De plek van de schaduw vertelt hoe laat het is'],
             notitie: 'Doe het eventueel voor met een zaklamp en een potlood op tafel: draai de lamp en laat de schaduw verschuiven.',
           },
           {
             type: 'tekst',
             titel: 'Zo zet je hem in elkaar',
+            stapsgewijs: true,
             punten: ['Leg de onderdelen voor je neer', 'Vouw de wijzer en zet hem rechtop', 'Maak hem vast op de lijn van 12 uur', 'Ga in de zon staan en draai de 12 naar het noorden (kompas)', 'Houd hem plat en lees af waar de schaduw valt', 'Let op: kijk nooit recht in de zon!'],
             notitie: 'Loop rond en help groepjes. Benadruk de laatste regel: nooit recht in de zon kijken.',
           },
           {
             type: 'tekst',
             titel: 'Wist je dat…',
+            stapsgewijs: true,
             punten: ['zonlicht ruim 8 minuten onderweg is naar de aarde?', 'er ongeveer 1,3 miljoen aardes in de zon passen?', 'een dag op Venus langer duurt dan een jaar op Venus?', 'de Egyptenaren ruim 3000 jaar geleden al zonnewijzers hadden?', 'Saturnus zou drijven in een bad dat groot genoeg is?'],
             notitie: 'Laat de leerlingen eerst raden of de beweringen waar zijn voordat je ze voorleest.',
           },
@@ -280,6 +296,7 @@ const PRESENTATIES = [
           {
             type: 'tekst',
             titel: 'Wat hebben we vandaag gedaan?',
+            stapsgewijs: true,
             punten: ['Het zonnestelsel en de planeten', 'De zon', 'Zonnewijzer gemaakt'],
             notitie: 'Laat de leerlingen zelf vertellen wat ze nog weten voordat je de slide toont. Vraag naar iets wat ze verrast heeft.',
           },

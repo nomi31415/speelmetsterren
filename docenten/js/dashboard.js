@@ -1,5 +1,5 @@
 (() => {
-  const BEHEERDER_EMAIL = '600020710@arentheemcollege.nl';
+  const BEHEERDER_EMAIL = 'naomimentink@icloud.com';
   const pagina = document.body.dataset.pagina;
   const ALGEMENE_FOUT = 'Er ging iets mis. Probeer het zo nog eens.';
   const TOEGANG = {

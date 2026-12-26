@@ -110,8 +110,8 @@ const PresentatieBeheer = (() => {
       'li',
       { class: 'pr-beheer-rij' },
       maak('div', {}, maak('strong', {}, versie.label || 'Zonder omschrijving'), maak('small', {}, `${datum(versie.published_at)} · ${versie.published_by_email || 'onbekend'}`)),
-      maak('button', { class: 'pr-knop', type: 'button', onclick: () => {
-        if (!window.confirm('Weet je zeker dat je deze versie in het concept zet? Het huidige concept wordt dan overschreven. Daarna kun je hem publiceren.')) return;
+      maak('button', { class: 'pr-knop', type: 'button', onclick: async () => {
+        if (!(await Dialoog.bevestig('Weet je zeker dat je deze versie in het concept zet? Het huidige concept wordt dan overschreven. Daarna kun je hem publiceren.', { titel: 'Zet in concept', ok: 'Zet in concept', gevaar: true }))) return;
         zet(kopie(versie.data), 'De eerdere versie staat nu in het concept. Publiceer hem als je hem weer voor alle docenten wilt gebruiken.');
       } }, 'Zet in concept'),
     );
@@ -146,7 +146,7 @@ const PresentatieBeheer = (() => {
         ),
       ),
       maak('div', { class: 'pr-beheer-acties' }, maak('button', { class: 'pr-knop pr-knop-stil', type: 'button', onclick: async () => {
-        if (!window.confirm('Dit voorstel verwijderen? De docent houdt zijn eigen versie.')) return;
+        if (!(await Dialoog.bevestig('Dit voorstel verwijderen? De docent houdt zijn eigen versie.', { titel: 'Voorstel verwijderen', ok: 'Verwijderen', gevaar: true }))) return;
         await db.from('presentation_proposals').delete().eq('user_id', voorstel.user_id);
         await laadLijsten();
         bouw();
@@ -166,8 +166,8 @@ const PresentatieBeheer = (() => {
       ...[
         maak('div', { class: 'pr-beheer-kopbalk' }, maak('h2', {}, 'Publiceren en beheer'), maak('button', { class: 'pr-knop', type: 'button', onclick: sluit }, 'Sluiten')),
         melding ? maak('p', { class: 'pr-beheer-melding', role: 'status' }, melding) : null,
-        maak('section', {}, maak('h3', {}, 'Concept publiceren'), maak('p', { class: 'hint' }, heeft ? 'Het concept wijkt af van de gepubliceerde versie. Alle beheerders werken in hetzelfde concept.' : 'Het concept is gelijk aan de gepubliceerde versie.'), omschrijving, maak('button', { class: 'pr-knop pr-knop-aan', type: 'button', disabled: heeft ? null : '', onclick: () => {
-          if (window.confirm('Weet je zeker dat je het concept publiceert? Alle docenten krijgen daarna de melding dat er een nieuwe standaardversie is.')) publiceer(omschrijving.value.trim());
+        maak('section', {}, maak('h3', {}, 'Concept publiceren'), maak('p', { class: 'hint' }, heeft ? 'Het concept wijkt af van de gepubliceerde versie. Alle beheerders werken in hetzelfde concept.' : 'Het concept is gelijk aan de gepubliceerde versie.'), omschrijving, maak('button', { class: 'pr-knop pr-knop-aan', type: 'button', disabled: heeft ? null : '', onclick: async () => {
+          if (await Dialoog.bevestig('Weet je zeker dat je het concept publiceert? Alle docenten krijgen daarna de melding dat er een nieuwe standaardversie is.', { titel: 'Concept publiceren', ok: 'Publiceren' })) publiceer(omschrijving.value.trim());
         } }, 'Publiceren')),
         maak('section', {}, maak('h3', {}, `Voorstellen van docenten (${voorstellen ? voorstellen.length : 0})`), voorstellen && voorstellen.length ? maak('ul', { class: 'pr-beheer-lijst' }, ...voorstellen.map(voorstelKaart)) : maak('p', { class: 'hint' }, 'Er zijn nu geen voorstellen.')),
         maak('section', {}, maak('h3', {}, 'Eerdere gepubliceerde versies'), versies && versies.length ? maak('ul', { class: 'pr-beheer-lijst' }, ...versies.map(versieKaart)) : maak('p', { class: 'hint' }, 'Er zijn nog geen eerdere versies.')),

@@ -16,6 +16,7 @@ const Presentatie = (() => {
   const EIGEN_NOTITIES = 'presentatie-eigen-notities';
   let isAdmin = false;
   const geschiedenis = [];
+  const toekomst = [];
   let huidigeSnap = '';
   let laatstePush = 0;
   const aangepast = { actief: false, verouderd: false, inAccount: false, status: '', admin: false, standaardUitAccount: false, email: '' };
@@ -34,6 +35,7 @@ const Presentatie = (() => {
     return String(waarde);
   };
 
+  PresentatieModel.migreer(PRESENTATIES);
   let basisHash = hash(JSON.stringify(PRESENTATIES));
 
   const meldStatus = (tekst, fout = false) => {
@@ -41,7 +43,11 @@ const Presentatie = (() => {
     if (typeof PresentatieEditor !== 'undefined') PresentatieEditor.status(tekst, fout);
   };
 
-  const geldig = (data) => Array.isArray(data) && data.length > 0 && data.every((les) => les && Array.isArray(les.afleveringen) && les.afleveringen.length > 0 && les.afleveringen.every((aflevering) => Array.isArray(aflevering.dias) && aflevering.dias.length > 0));
+  const bruikbaar = (data) => {
+    const goed = Array.isArray(data) && data.length > 0 && data.every((les) => les && Array.isArray(les.afleveringen) && les.afleveringen.length > 0 && les.afleveringen.every((aflevering) => Array.isArray(aflevering.dias) && aflevering.dias.length > 0));
+    if (goed) PresentatieModel.migreer(data);
+    return goed;
+  };
 
   const leesLokaal = () => {
     try {
@@ -71,7 +77,7 @@ const Presentatie = (() => {
 
   const laadAangepast = () => {
     const lokaal = leesLokaal();
-    if (!lokaal || !geldig(lokaal.data)) return false;
+    if (!lokaal || !bruikbaar(lokaal.data)) return false;
     pasToe(lokaal.data, lokaal.basis);
     return true;
   };
@@ -100,7 +106,8 @@ const Presentatie = (() => {
     if (staat.voorbeeldStandaard) return false;
     if (!zonderGeschiedenis && Date.now() - laatstePush > 1500 && huidigeSnap) {
       geschiedenis.push(huidigeSnap);
-      if (geschiedenis.length > 30) geschiedenis.shift();
+      if (geschiedenis.length > 60) geschiedenis.shift();
+      toekomst.length = 0;
     }
     laatstePush = Date.now();
     huidigeSnap = JSON.stringify(PRESENTATIES);
@@ -121,7 +128,7 @@ const Presentatie = (() => {
   const laadVanAccount = async () => {
     if (!gebruikerId) return;
     const lokaal = leesLokaal();
-    if (lokaal && lokaal.geupload === false && geldig(lokaal.data)) {
+    if (lokaal && lokaal.geupload === false && bruikbaar(lokaal.data)) {
       await uploadNaarAccount();
       return;
     }
@@ -130,7 +137,7 @@ const Presentatie = (() => {
       meldStatus('Je account kan de dia’s nog niet bewaren. Ze staan nu alleen in deze browser.', true);
       return;
     }
-    if (data && geldig(data.data)) {
+    if (data && bruikbaar(data.data)) {
       pasToe(data.data, data.base_hash);
       aangepast.inAccount = true;
       schrijfLokaal({ basis: data.base_hash, data: data.data, bewerkt: Date.now(), geupload: true });
@@ -158,7 +165,7 @@ const Presentatie = (() => {
   const laadStandaard = async () => {
     standaardKopie = JSON.parse(JSON.stringify(PRESENTATIES));
     const { data, error } = await db.from(STANDAARD_TABEL).select('data').maybeSingle();
-    if (error || !data || !geldig(data.data)) return;
+    if (error || !data || !bruikbaar(data.data)) return;
     PRESENTATIES.splice(0, PRESENTATIES.length, ...data.data);
     standaardKopie = JSON.parse(JSON.stringify(data.data));
     basisHash = hash(JSON.stringify(data.data));
@@ -167,7 +174,7 @@ const Presentatie = (() => {
 
   const laadConcept = async () => {
     const { data, error } = await db.from(CONCEPT_TABEL).select('data').maybeSingle();
-    if (error || !data || !geldig(data.data)) return false;
+    if (error || !data || !bruikbaar(data.data)) return false;
     PRESENTATIES.splice(0, PRESENTATIES.length, ...data.data);
     return true;
   };
@@ -207,17 +214,17 @@ const Presentatie = (() => {
   };
 
   const gebruikNieuweStandaard = async () => {
-    if (!window.confirm(herstelBevestiging())) return;
+    if (!(await Dialoog.bevestig(herstelBevestiging(), { titel: 'Nieuwe standaard gebruiken', ok: 'Ja, gebruik de standaard', annuleer: 'Nee, laat maar', gevaar: true }))) return;
     stopVoorbeeld();
     await herstelStandaard();
   };
 
   const stelVoor = async () => {
     if (!gebruikerId || isAdmin) return;
-    const toelichting = window.prompt('Wat heb je aangepast en waarom? (mag leeg blijven)', '');
+    const toelichting = await Dialoog.vraag('Wat heb je aangepast en waarom? Je mag dit leeg laten.', '', { titel: 'Voorstel versturen', ok: 'Versturen', lang: true });
     if (toelichting === null) return;
     const { error } = await db.from(VOORSTEL_TABEL).upsert({ user_id: gebruikerId, data: PRESENTATIES, email: aangepast.email, toelichting: toelichting.slice(0, 500), updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    window.alert(error ? 'Het voorstel versturen lukt nu niet. Probeer het later nog eens.' : 'Bedankt! Je voorstel is verstuurd. Een beheerder bekijkt het en kan de dia’s overnemen in de standaardversie.');
+    await Dialoog.meld(error ? 'Het voorstel versturen lukt nu niet. Probeer het later nog eens.' : 'Bedankt! Je voorstel is verstuurd. Een beheerder bekijkt het en kan de dia’s overnemen in de standaardversie.', { titel: error ? 'Niet gelukt' : 'Verstuurd' });
   };
 
   const notitieSleutel = (aflevering, dia) => (aflevering && dia ? `${aflevering.id}|${dia.titel}` : '');
@@ -257,9 +264,27 @@ const Presentatie = (() => {
     }, 1200);
   };
 
+  const herstelSnap = (snap) => {
+    PRESENTATIES.splice(0, PRESENTATIES.length, ...JSON.parse(snap));
+    huidigeSnap = snap;
+    bewaarAangepast(true);
+    const aflevering = huidigeAflevering();
+    if (!aflevering) staat.aflevering = null;
+    else staat.dia = Math.min(staat.dia, aflevering.dias.length - 1);
+  };
+
+  const opnieuw = () => {
+    const volgende = toekomst.pop();
+    if (!volgende) return false;
+    geschiedenis.push(huidigeSnap);
+    herstelSnap(volgende);
+    return true;
+  };
+
   const ongedaan = () => {
     const vorige = geschiedenis.pop();
     if (!vorige) return false;
+    toekomst.push(huidigeSnap);
     PRESENTATIES.splice(0, PRESENTATIES.length, ...JSON.parse(vorige));
     huidigeSnap = vorige;
     bewaarAangepast(true);
@@ -292,6 +317,9 @@ const Presentatie = (() => {
     voorbeeldStandaard: false,
     volledig: false,
     timers: {},
+    presenteren: false,
+    laser: false,
+    richting: 1,
   };
 
   let kanaal = null;
@@ -317,11 +345,9 @@ const Presentatie = (() => {
   };
 
   const bron = (pad) => (/^https?:\/\//.test(pad) ? pad : `../${pad}`);
-  const ed = (knoop, pad) => {
-    knoop.dataset.bewerk = pad;
-    return knoop;
-  };
-  const stappenVan = (dia) => (dia && dia.type === 'vraag' ? 1 : dia && dia.type === 'reeks' ? dia.beelden.length : 0);
+  const stappenVan = (dia) => PresentatieModel.stappenVan(dia);
+  const stapTekst = () => 'Volgende stap →';
+  const simulatieVan = (dia) => (dia && dia.objecten ? dia.objecten.find((voorwerp) => voorwerp.type === 'simulatie') || null : null);
 
   const presentatie = () => PRESENTATIES.find((item) => item.les === staat.les) || PRESENTATIES[0];
   const huidigeAflevering = () => presentatie().afleveringen.find((item) => item.id === staat.aflevering) || null;
@@ -375,156 +401,23 @@ const Presentatie = (() => {
       live: staat.live,
       overzicht: staat.overzicht,
       timers: staat.timers,
+      richting: staat.richting,
     });
   };
 
-  const sjabloonDia = (dia) => {
-    const knoop = bouwDia(dia);
-    const opmaak = (dia && dia.opmaak) || {};
-    if (opmaak.tekst === 'klein' || opmaak.tekst === 'groot') knoop.classList.add(`pr-tekst-${opmaak.tekst}`);
-    if (opmaak.beeld === 'klein' || opmaak.beeld === 'groot') knoop.classList.add(`pr-beeld-${opmaak.beeld}`);
-    if (opmaak.kant === 'links') knoop.classList.add('pr-beeld-links');
-    return knoop;
+  const bouwStage = (dia) => PresentatieStage.bouw(dia, { aflevering: huidigeAflevering(), bron, beamer: BEAMER, bewerken: staat.bewerken, timer: staat.bewerken ? undefined : timerBlok, stap: staat.onthul });
+
+  const buur = (vanaf, richting) => {
+    const dias = huidigeAflevering().dias;
+    for (let positie = vanaf + richting; positie >= 0 && positie < dias.length; positie += richting) {
+      if (!dias[positie].verborgen) return positie;
+    }
+    return null;
   };
 
-  const bouwDia = (dia) => {
-    if (!dia) return maak('div');
-    const kop = ed(maak('h1', { class: 'pr-dia-titel' }, dia.titel), 'titel');
-    const onder = dia.ondertitel ? ed(maak('p', { class: 'pr-dia-onder' }, dia.ondertitel), 'ondertitel') : null;
-    const lijst = (punten, voorvoegsel = 'punten') => maak('ul', { class: 'pr-punten' }, ...punten.map((punt, positie) => ed(maak('li', {}, punt), `${voorvoegsel}.${positie}`)));
-
-    if (dia.type === 'reeks') {
-      const getoond = dia.beelden.slice(0, staat.onthul);
-      const huidig = getoond[getoond.length - 1];
-      const stuk = huidig
-        ? maak(
-            'figure',
-            { class: 'pr-reeks-beeld' },
-            maak('img', { src: bron(huidig.src), alt: huidig.alt || '' }),
-            huidig.onderschrift ? ed(maak('figcaption', {}, huidig.onderschrift), `beelden.${getoond.length - 1}.onderschrift`) : null,
-          )
-        : maak(
-            'div',
-            { class: 'pr-reeks-start' },
-            onder,
-            !BEAMER && dia.link ? maak('a', { class: 'pr-knop pr-knop-groot pr-knop-hoofd', href: dia.link.url, target: '_blank', rel: 'noopener noreferrer' }, `${dia.link.tekst} ↗`) : null,
-          );
-      const mini = getoond.length > 1
-        ? maak('ol', { class: 'pr-reeks-mini' }, ...getoond.map((beeld, positie) => maak('li', { class: positie === getoond.length - 1 ? 'pr-reeks-mini-huidig' : '' }, maak('img', { src: bron(beeld.src), alt: '' }))))
-        : null;
-      return maak('div', { class: `pr-dia pr-dia-reeks${huidig ? ' pr-dia-reeks-actief' : ''}` }, kop, huidig && dia.ondertitel ? onder : null, stuk, mini);
-    }
-    if (dia.type === 'media') {
-      const delen = [];
-      if (dia.video) {
-        const film = maak('video', { class: 'pr-video', src: bron(dia.video.src), 'aria-label': dia.video.alt || '', preload: 'metadata' });
-        if (dia.video.poster) film.poster = bron(dia.video.poster);
-        film.loop = true;
-        film.muted = true;
-        film.playsInline = true;
-        film.controls = !BEAMER;
-        delen.push(film);
-      }
-      (dia.beelden || []).forEach((beeld, positie) => {
-        delen.push(
-          maak('figure', { class: 'pr-figuur' }, maak('img', { src: bron(beeld.src), alt: beeld.alt || '' }), beeld.onderschrift ? ed(maak('figcaption', {}, beeld.onderschrift), `beelden.${positie}.onderschrift`) : null),
-        );
-      });
-      const heeftTekst = Boolean(dia.punten);
-      return maak(
-        'div',
-        { class: `pr-dia pr-dia-media${heeftTekst ? '' : ' pr-dia-media-alleen'}` },
-        heeftTekst ? null : kop,
-        maak(
-          'div',
-          { class: 'pr-media-rij' },
-          heeftTekst ? maak('div', { class: 'pr-media-tekst' }, kop, onder, lijst(dia.punten)) : null,
-          maak('div', { class: `pr-media-beeld pr-media-n${delen.length}` }, ...delen),
-        ),
-      );
-    }
-    if (dia.type === 'titel') {
-      return maak(
-        'div',
-        { class: 'pr-dia pr-dia-titelkaart' },
-        maak('span', { class: 'pr-titel-symbool', 'aria-hidden': 'true' }, dia.symbool || '⭐'),
-        kop,
-        onder,
-      );
-    }
-    if (dia.type === 'kaarten') {
-      return maak(
-        'div',
-        { class: 'pr-dia' },
-        kop,
-        maak(
-          'div',
-          { class: 'pr-kaarten' },
-          ...dia.kaarten.map((kaart, positie) => {
-            const blok = maak(
-              'section',
-              { class: 'pr-kaart' },
-              maak('span', { class: 'pr-kaart-symbool', 'aria-hidden': 'true' }, kaart.symbool),
-              ed(maak('h2', {}, kaart.soort), `kaarten.${positie}.soort`),
-              ed(maak('p', {}, kaart.vraag), `kaarten.${positie}.vraag`),
-            );
-            blok.style.setProperty('--kaart-kleur', kaart.kleur);
-            return blok;
-          }),
-        ),
-      );
-    }
-    if (dia.type === 'opdracht') {
-      return maak('div', { class: 'pr-dia pr-dia-opdracht' }, maak('span', { class: 'pr-etiket' }, 'Opdracht'), ed(maak('p', { class: 'pr-groot' }, dia.tekst), 'tekst'), onder);
-    }
-    if (dia.type === 'planeet') {
-      const bol = maak('div', { class: `pr-bol${dia.ring ? ' pr-bol-ring' : ''}`, 'aria-hidden': 'true' }, maak('span', { class: 'pr-bol-vlak' }));
-      bol.style.setProperty('--bol-licht', dia.kleur[0]);
-      bol.style.setProperty('--bol-donker', dia.kleur[1]);
-      return maak(
-        'div',
-        { class: 'pr-dia pr-dia-planeet' },
-        maak('div', { class: 'pr-planeet-beeld' }, bol),
-        maak(
-          'div',
-          { class: 'pr-planeet-tekst' },
-          maak('span', { class: 'pr-etiket' }, dia.soort),
-          kop,
-          maak('p', { class: 'pr-dia-onder' }, dia.uiterlijk),
-          maak(
-            'dl',
-            { class: 'pr-feiten pr-feiten-rij' },
-            ...dia.feiten.map((feit, positie) => maak('div', {}, ed(maak('dt', {}, feit.label), `feiten.${positie}.label`), ed(maak('dd', {}, feit.waarde), `feiten.${positie}.waarde`))),
-          ),
-        ),
-      );
-    }
-    if (dia.type === 'feiten') {
-      return maak(
-        'div',
-        { class: 'pr-dia' },
-        kop,
-        maak('dl', { class: 'pr-feiten pr-feiten-raster' }, ...dia.feiten.map((feit, positie) => maak('div', {}, ed(maak('dt', {}, feit.label), `feiten.${positie}.label`), ed(maak('dd', {}, feit.waarde), `feiten.${positie}.waarde`)))),
-      );
-    }
-    if (dia.type === 'twee') {
-      const kolom = (inhoud, sleutel) => maak('section', { class: 'pr-kolom' }, ed(maak('h2', {}, inhoud.kop), `${sleutel}.kop`), lijst(inhoud.tekst, `${sleutel}.tekst`));
-      return maak('div', { class: 'pr-dia' }, kop, maak('div', { class: 'pr-twee' }, kolom(dia.links, 'links'), kolom(dia.rechts, 'rechts')));
-    }
-    if (dia.type === 'vraag') {
-      return maak(
-        'div',
-        { class: 'pr-dia pr-dia-opdracht' },
-        ed(maak('span', { class: 'pr-etiket' }, dia.titel), 'titel'),
-        ed(maak('p', { class: 'pr-groot' }, dia.vraag), 'vraag'),
-        staat.onthul || staat.bewerken ? ed(maak('p', { class: 'pr-antwoord pr-antwoord-zichtbaar', 'aria-live': 'polite' }, dia.antwoord), 'antwoord') : maak('p', { class: 'pr-antwoord', 'aria-live': 'polite' }, ' '),
-      );
-    }
-    if (dia.type === 'simulatie') {
-      const knop = maak('button', { class: 'pr-knop pr-knop-groot', type: 'button', 'data-actie': 'live' }, dia.knop || 'Start de live simulatie');
-      return maak('div', { class: 'pr-dia pr-dia-opdracht' }, maak('span', { class: 'pr-etiket' }, 'Live simulatie'), kop, onder, BEAMER ? null : knop);
-    }
-    return maak('div', { class: 'pr-dia' }, kop, onder, dia.punten ? lijst(dia.punten) : null);
+  const eersteZichtbare = () => {
+    const gevonden = huidigeAflevering().dias.findIndex((dia) => !dia.verborgen);
+    return gevonden === -1 ? 0 : gevonden;
   };
 
   const timerBlok = () => {
@@ -575,10 +468,9 @@ const Presentatie = (() => {
     aflevering.dias.forEach((dia, positie) => {
       const knop = maak(
         'button',
-        { class: `pr-mini${positie === staat.dia ? ' pr-mini-huidig' : ''}`, type: 'button', 'data-actie': 'ga', 'data-dia': String(positie) },
-        maak('span', { class: 'pr-mini-nummer' }, String(positie + 1)),
-        maak('span', { class: 'pr-mini-titel' }, dia.titel),
-        maak('span', { class: 'pr-mini-soort' }, { planeet: 'Planeet', feiten: 'Cijfers', vraag: 'Vraag', simulatie: 'Live simulatie', opdracht: 'Opdracht', twee: 'Vergelijking', titel: 'Titel', kaarten: 'Kaarten', reeks: 'Beeldreeks', media: 'Beeld en tekst' }[dia.type] || 'Tekst'),
+        { class: `pr-mini${positie === staat.dia ? ' pr-mini-huidig' : ''}${dia.verborgen ? ' pr-mini-verborgen' : ''}`, type: 'button', 'data-actie': 'ga', 'data-dia': String(positie) },
+        maak('span', { class: 'pr-mini-vlak' }, PresentatieStage.miniatuur(dia, aflevering, bron)),
+        maak('span', { class: 'pr-mini-onder' }, maak('span', { class: 'pr-mini-nummer' }, String(positie + 1)), maak('span', { class: 'pr-mini-titel' }, dia.titel), dia.verborgen ? maak('span', { class: 'pr-mini-soort' }, 'Verborgen') : null),
       );
       raster.append(maak('li', {}, knop));
     });
@@ -590,15 +482,17 @@ const Presentatie = (() => {
     );
   };
 
-  const liveBlok = (dia) =>
-    maak(
+  const liveBlok = (dia) => {
+    const simulatie = simulatieVan(dia);
+    return maak(
       'div',
       { class: 'pr-live' },
-      maak('iframe', { class: 'pr-live-kader', src: `../${dia.pad}?voorbeeld=presentatie`, title: dia.titel, allow: 'fullscreen' }),
+      maak('iframe', { class: 'pr-live-kader', src: `../${simulatie.pad}?voorbeeld=presentatie`, title: dia.titel, allow: 'fullscreen' }),
       BEAMER ? null : maak('button', { class: 'pr-knop pr-knop-groot pr-live-terug', type: 'button', 'data-actie': 'live' }, '← Terug naar de slides'),
     );
+  };
 
-  const filmStaat = () => [...spelerEl.querySelectorAll('video')].map((film) => ({ src: film.getAttribute('src'), tijd: film.currentTime, speelt: !film.paused }));
+  const filmStaat = () => [...spelerEl.querySelectorAll('.pr-podium video')].map((film) => ({ src: film.getAttribute('src'), tijd: film.currentTime, speelt: !film.paused }));
 
   const zetFilm = (film, tijd, speelt) => {
     const toepassen = () => {
@@ -611,7 +505,7 @@ const Presentatie = (() => {
   };
 
   const koppelFilms = (bewaard) => {
-    spelerEl.querySelectorAll('video').forEach((film) => {
+    spelerEl.querySelectorAll('.pr-podium video').forEach((film) => {
       const eerder = bewaard.find((item) => item.src === film.getAttribute('src'));
       if (eerder) {
         if (eerder.tijd > 0 || eerder.speelt) zetFilm(film, eerder.tijd, eerder.speelt);
@@ -628,61 +522,150 @@ const Presentatie = (() => {
   };
 
   const vervangTimer = () => {
-    const oud = spelerEl.querySelector('.pr-timer');
-    const nieuw = timerBlok();
-    if (oud && nieuw) oud.replaceWith(nieuw);
-    else toonScherm();
+    const oud = [...spelerEl.querySelectorAll('.pr-podium .pr-timer:not(.pr-timer-leeg), .pr-pres-zij .pr-timer')];
+    if (!oud.length) {
+      toonScherm();
+      return;
+    }
+    oud.forEach((blok) => {
+      const nieuw = timerBlok();
+      if (nieuw) blok.replaceWith(nieuw);
+    });
   };
+
+  const volgendeKnopTekst = (dia) => (staat.onthul < stappenVan(dia) ? stapTekst() : buur(staat.dia, 1) === null ? 'Klaar' : 'Volgende →');
+
+  const volgendeVoorbeeld = () => {
+    const aflevering = huidigeAflevering();
+    const dia = huidigeDia();
+    if (staat.onthul < stappenVan(dia)) return PresentatieStage.bouw(dia, { aflevering, bron, stil: true, stap: staat.onthul + 1 });
+    const volgendePositie = buur(staat.dia, 1);
+    if (volgendePositie === null) return maak('p', { class: 'pr-volgende-einde' }, 'Dit was de laatste dia.');
+    return PresentatieStage.bouw(aflevering.dias[volgendePositie], { aflevering, bron, stil: true, stap: 0 });
+  };
+
+  const verversVolgende = () => {
+    const houder = spelerEl.querySelector('.pr-volgende');
+    if (!houder) return;
+    houder.replaceChildren(volgendeVoorbeeld());
+    PresentatieStage.pas(houder);
+  };
+
+  const klokTekst = () => new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+
+  const laserPunt = () => {
+    const vlak = spelerEl.querySelector('.pr-podium .pr-vlak');
+    if (!vlak) return null;
+    let punt = vlak.querySelector(':scope > .pr-laser');
+    if (!punt) {
+      punt = maak('span', { class: 'pr-laser', 'aria-hidden': 'true' });
+      punt.hidden = true;
+      vlak.append(punt);
+    }
+    return punt;
+  };
+
+  const zetLaser = (x, y, aan) => {
+    const punt = laserPunt();
+    if (!punt) return;
+    punt.hidden = !aan;
+    punt.style.left = `${x * 100}%`;
+    punt.style.top = `${y * 100}%`;
+  };
+
+  let laatsteDia = null;
 
   const speler = () => {
     const bewaardeFilms = filmStaat();
     const aflevering = huidigeAflevering();
     const dia = huidigeDia();
     const totaal = aflevering.dias.length;
-    const kleur = aflevering.kleur;
-    spelerEl.style.setProperty('--aflevering-1', kleur[0]);
-    spelerEl.style.setProperty('--aflevering-2', kleur[1]);
-    spelerEl.className = `pr-speler${staat.notities && !BEAMER ? ' pr-met-notities' : ''}${BEAMER ? ' pr-beamer' : ''}`;
+    const presenteren = staat.presenteren && !BEAMER && !staat.bewerken;
+    const overgang = dia.overgang || 'geen';
+    const kloon = !staat.bewerken && overgang !== 'geen' && laatsteDia && laatsteDia.aflevering === staat.aflevering && laatsteDia.dia !== staat.dia
+      ? (spelerEl.querySelector('.pr-podium .pr-vlak') || { cloneNode: () => null }).cloneNode(true)
+      : null;
+    spelerEl.style.setProperty('--aflevering-1', aflevering.kleur[0]);
+    spelerEl.style.setProperty('--aflevering-2', aflevering.kleur[1]);
+    spelerEl.className = `pr-speler${staat.notities && !BEAMER && !staat.bewerken ? ' pr-met-notities' : ''}${BEAMER ? ' pr-beamer' : ''}${staat.bewerken ? ' pr-bewerken' : ''}${presenteren ? ' pr-presenteren' : ''}${staat.laser && !BEAMER ? ' pr-laser-aan' : ''}`;
 
     const balk = BEAMER
       ? null
       : maak(
           'div',
           { class: 'pr-balk' },
-          maak('button', { class: 'pr-knop pr-knop-stil', type: 'button', 'data-actie': 'menu' }, '← Menu'),
+          presenteren
+            ? maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'stop-presenteren', 'aria-keyshortcuts': 'Escape' }, '■ Stop presenteren')
+            : maak('button', { class: 'pr-knop pr-knop-stil', type: 'button', 'data-actie': 'menu' }, '← Menu'),
           maak('p', { class: 'pr-balk-titel' }, aflevering.titel),
           maak('p', { class: 'pr-teller', 'aria-live': 'polite' }, `${staat.dia + 1}/${totaal}`),
-          maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'overzicht', 'aria-keyshortcuts': 'O' }, 'Overzicht'),
-          staat.voorbeeldStandaard ? null : maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'editor', 'aria-keyshortcuts': 'E' }, 'Aanpassen'),
-          maak('button', { class: `pr-knop${staat.notities ? ' pr-knop-aan' : ''}`, type: 'button', 'data-actie': 'notities', 'aria-pressed': String(staat.notities), 'aria-keyshortcuts': 'N' }, 'Notities'),
+          presenteren ? maak('p', { class: 'pr-klok', 'aria-label': 'Klok' }, klokTekst()) : null,
+          presenteren ? null : maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'overzicht', 'aria-keyshortcuts': 'O' }, 'Overzicht'),
+          presenteren || staat.voorbeeldStandaard ? null : maak('button', { class: `pr-knop${staat.bewerken ? ' pr-knop-aan' : ''}`, type: 'button', 'data-actie': 'editor', 'aria-keyshortcuts': 'E' }, 'Aanpassen'),
+          presenteren || staat.bewerken ? null : maak('button', { class: `pr-knop${staat.notities ? ' pr-knop-aan' : ''}`, type: 'button', 'data-actie': 'notities', 'aria-pressed': String(staat.notities), 'aria-keyshortcuts': 'N' }, 'Notities'),
+          staat.bewerken ? null : maak('button', { class: `pr-knop${staat.laser ? ' pr-knop-aan' : ''}`, type: 'button', 'data-actie': 'laser', 'aria-pressed': String(staat.laser), 'aria-keyshortcuts': 'L' }, 'Laserpointer'),
+          presenteren || staat.bewerken ? null : maak('button', { class: 'pr-knop pr-knop-hoofd', type: 'button', 'data-actie': 'presenteer-dia' }, '▶ Presenteren vanaf deze dia'),
+          presenteren || staat.bewerken ? null : maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'presenteer-begin' }, '▶ Vanaf begin'),
           maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'beamer' }, 'Beamerscherm'),
-          maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'volledig', 'aria-keyshortcuts': 'F' }, staat.volledig ? 'Venster' : 'Volledig scherm'),
+          presenteren ? null : maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'volledig', 'aria-keyshortcuts': 'F' }, staat.volledig ? 'Venster' : 'Volledig scherm'),
         );
 
-    const voet = BEAMER
+    const voet = BEAMER || staat.bewerken
       ? null
       : maak(
           'div',
           { class: 'pr-voet' },
-          maak('button', { class: 'pr-knop pr-knop-groot', type: 'button', 'data-actie': 'vorige', disabled: staat.dia === 0 }, '← Vorige'),
-          maak('button', { class: 'pr-knop pr-knop-groot pr-knop-hoofd', type: 'button', 'data-actie': 'volgende' }, staat.onthul < stappenVan(dia) ? (dia.type === 'vraag' ? 'Toon antwoord' : 'Volgend beeld →') : staat.dia === totaal - 1 ? 'Klaar' : 'Volgende →'),
+          maak('button', { class: 'pr-knop pr-knop-groot', type: 'button', 'data-actie': 'vorige', disabled: staat.dia === 0 && staat.onthul === 0 }, '← Vorige'),
+          maak('button', { class: 'pr-knop pr-knop-groot pr-knop-hoofd', type: 'button', 'data-actie': 'volgende' }, volgendeKnopTekst(dia)),
         );
+
+    const podium = maak('div', { class: 'pr-podium' }, bouwStage(dia));
+    const delen = staat.bewerken && typeof PresentatieEditor !== 'undefined' ? PresentatieEditor.onderdelen() : null;
+    const midden = presenteren
+      ? maak(
+          'div',
+          { class: 'pr-pres-raster' },
+          podium,
+          maak(
+            'div',
+            { class: 'pr-pres-zij' },
+            maak('h2', {}, 'Hierna'),
+            maak('div', { class: 'pr-volgende' }, volgendeVoorbeeld()),
+            aflevering.timer ? timerBlok() : null,
+            notitieBlok(),
+          ),
+        )
+      : podium;
 
     spelerEl.replaceChildren(
       ...[
         balk,
-        maak('div', { class: 'pr-podium' }, timerBlok(), sjabloonDia(dia)),
+        delen ? delen.lint : null,
+        delen ? delen.miniaturen : null,
+        midden,
+        delen ? delen.paneel : null,
         voet,
-        BEAMER || !staat.notities ? null : notitieBlok(),
+        BEAMER || !staat.notities || presenteren || staat.bewerken ? null : notitieBlok(),
         staat.overzicht && !BEAMER ? overzichtBlok() : null,
-        staat.live && dia.type === 'simulatie' ? liveBlok(dia) : null,
+        staat.live && simulatieVan(dia) ? liveBlok(dia) : null,
       ].filter(Boolean),
     );
-    koppelFilms(bewaardeFilms);
-    if (BEAMER) {
-      const kader = spelerEl.querySelector('.pr-podium');
-      if (kader) kader.dataset.beamer = '1';
+    PresentatieStage.pas(spelerEl);
+    if (kloon) {
+      const houder = podium.querySelector('.pr-vh');
+      kloon.classList.add('pr-kloon');
+      houder.dataset.over = overgang;
+      houder.dataset.richting = String(staat.richting);
+      houder.append(kloon);
+      setTimeout(() => {
+        kloon.remove();
+        delete houder.dataset.over;
+      }, 700);
     }
+    laatsteDia = { aflevering: staat.aflevering, dia: staat.dia };
+    koppelFilms(bewaardeFilms);
+    if (delen) PresentatieEditor.koppel(podium);
+    if (BEAMER) podium.dataset.beamer = '1';
   };
 
   const knop = (tekst, actie, extra = '', data = {}) => maak('button', { class: `pr-knop ${extra}`.trim(), type: 'button', 'data-actie': actie, ...data }, tekst);
@@ -790,56 +773,15 @@ const Presentatie = (() => {
     );
   };
 
-  const passen = () => {
-    const podium = spelerEl.querySelector('.pr-podium');
-    const dia = podium && podium.querySelector(':scope > .pr-dia');
-    if (!dia) return;
-    dia.style.zoom = '';
-    if (window.innerWidth < 832 || staat.live) return;
-    const past = () => podium.scrollHeight <= podium.clientHeight + 1 && podium.scrollWidth <= podium.clientWidth + 1;
-    if (past()) return;
-    let laag = 0.3;
-    let hoog = 1;
-    for (let ronde = 0; ronde < 9; ronde += 1) {
-      const midden = (laag + hoog) / 2;
-      dia.style.zoom = String(midden);
-      if (past()) laag = midden;
-      else hoog = midden;
-    }
-    dia.style.zoom = String(laag);
-  };
+  const planPassen = () => requestAnimationFrame(() => PresentatieStage.pas(spelerEl));
 
-  const planPassen = () => requestAnimationFrame(passen);
-
-  const zetBewerkbaar = () => {
-    spelerEl.classList.toggle('pr-bewerken', staat.bewerken);
-    if (!staat.bewerken) return;
-    spelerEl.querySelectorAll('[data-bewerk]').forEach((knoop) => {
-      knoop.contentEditable = 'plaintext-only';
-      if (knoop.contentEditable !== 'plaintext-only') knoop.contentEditable = 'true';
-      knoop.classList.add('pr-bewerkbaar');
-      knoop.spellcheck = true;
-      knoop.lang = 'nl';
-    });
-  };
-
-  const padOp = (voorwerp, pad) => pad.split('.').reduce((deel, sleutel) => (deel === undefined ? undefined : deel[sleutel]), voorwerp);
-
-  const zetPad = (voorwerp, pad, waarde) => {
-    const stukken = pad.split('.');
-    const laatste = stukken.pop();
-    const doel = stukken.reduce((deel, sleutel) => deel[sleutel], voorwerp);
-    doel[laatste] = waarde;
-  };
-
-  const toonScherm = (zonderEditor = false) => {
-    staat.bewerken = !BEAMER && !staat.volledig && !staat.voorbeeldStandaard && staat.aflevering !== null && typeof PresentatieEditor !== 'undefined' && PresentatieEditor.isOpen();
+  const toonScherm = () => {
+    staat.bewerken = !BEAMER && !staat.volledig && !staat.voorbeeldStandaard && staat.aflevering !== null && typeof PresentatieEditor !== 'undefined' && !staat.presenteren && PresentatieEditor.isOpen();
     if (staat.aflevering === null || !huidigeAflevering()) {
       startEl.hidden = false;
       spelerEl.hidden = true;
       if (!BEAMER) {
         menu();
-        if (typeof PresentatieEditor !== 'undefined') PresentatieEditor.ververs();
       } else startEl.replaceChildren(maak('div', { class: 'pr-wacht' }, maak('p', { class: 'pr-groot' }, 'De presentatie begint zo.')));
       document.title = `Presenteren – ${SITE_NAAM}`;
       return;
@@ -847,22 +789,24 @@ const Presentatie = (() => {
     startEl.hidden = true;
     spelerEl.hidden = false;
     speler();
-    zetBewerkbaar();
     planPassen();
     document.title = `${huidigeAflevering().titel} – ${SITE_NAAM}`;
-    if (!BEAMER && !zonderEditor && typeof PresentatieEditor !== 'undefined') PresentatieEditor.ververs();
   };
 
   const bijwerkenTimer = () => {
-    const blok = spelerEl.querySelector('.pr-timer-cijfers');
     const aflevering = huidigeAflevering();
     const timer = timerVoor(aflevering);
-    if (!blok || !timer) return;
+    const klok = spelerEl.querySelector('.pr-klok');
+    if (klok) klok.textContent = klokTekst();
+    const cijfers = [...spelerEl.querySelectorAll('.pr-podium .pr-timer:not(.pr-timer-leeg) .pr-timer-cijfers, .pr-pres-zij .pr-timer-cijfers')];
+    if (!cijfers.length || !timer) return;
     const rest = timerResterend(timer);
-    blok.textContent = tijdTekst(rest);
-    const houder = blok.parentElement;
-    houder.classList.toggle('pr-timer-af', rest <= 0);
-    houder.classList.toggle('pr-timer-bijna', rest > 0 && rest <= 60 && Boolean(timer.eindTijd));
+    cijfers.forEach((blok) => {
+      blok.textContent = tijdTekst(rest);
+      const houder = blok.parentElement;
+      houder.classList.toggle('pr-timer-af', rest <= 0);
+      houder.classList.toggle('pr-timer-bijna', rest > 0 && rest <= 60 && Boolean(timer.eindTijd));
+    });
     if (timer.eindTijd && rest <= 0) {
       timer.eindTijd = null;
       timer.rest = 0;
@@ -900,6 +844,8 @@ const Presentatie = (() => {
   };
 
   const naarMenu = () => {
+    laatsteDia = null;
+    staat.presenteren = false;
     staat.aflevering = null;
     staat.live = false;
     staat.overzicht = false;
@@ -907,14 +853,34 @@ const Presentatie = (() => {
     wijzig();
   };
 
-  const ga = (positie) => {
+  const ga = (positie, onthul = 0) => {
     const aflevering = huidigeAflevering();
     if (!aflevering) return;
-    staat.dia = Math.min(Math.max(positie, 0), aflevering.dias.length - 1);
-    staat.onthul = 0;
+    const doel = Math.min(Math.max(positie, 0), aflevering.dias.length - 1);
+    staat.richting = doel >= staat.dia ? 1 : -1;
+    staat.dia = doel;
+    staat.onthul = onthul;
     staat.live = false;
     staat.overzicht = false;
     wijzig();
+  };
+
+  const naarStap = (nieuw) => {
+    const dia = huidigeDia();
+    const vorigeStap = staat.onthul;
+    staat.onthul = nieuw;
+    const stage = spelerEl.querySelector('.pr-podium .pr-stage');
+    if (!stage || staat.bewerken) {
+      wijzig();
+      return;
+    }
+    PresentatieStage.zetStap(stage, dia, nieuw, nieuw > vorigeStap);
+    const volgendeKnop = spelerEl.querySelector('[data-actie="volgende"]');
+    if (volgendeKnop) volgendeKnop.textContent = volgendeKnopTekst(dia);
+    const vorigeKnop = spelerEl.querySelector('[data-actie="vorige"]');
+    if (vorigeKnop) vorigeKnop.disabled = staat.dia === 0 && staat.onthul === 0;
+    verversVolgende();
+    verstuur();
   };
 
   const volgende = () => {
@@ -922,25 +888,27 @@ const Presentatie = (() => {
     const dia = huidigeDia();
     if (!aflevering || staat.live) return;
     if (staat.onthul < stappenVan(dia)) {
-      staat.onthul += 1;
-      wijzig();
+      naarStap(staat.onthul + 1);
       return;
     }
-    if (staat.dia === aflevering.dias.length - 1) {
+    const doel = buur(staat.dia, 1);
+    if (doel === null) {
+      staat.presenteren = false;
       naarMenu();
       return;
     }
-    ga(staat.dia + 1);
+    ga(doel);
   };
 
   const vorige = () => {
     if (!huidigeAflevering() || staat.live) return;
     if (staat.onthul > 0) {
-      staat.onthul -= 1;
-      wijzig();
+      naarStap(staat.onthul - 1);
       return;
     }
-    if (staat.dia > 0) ga(staat.dia - 1);
+    const doel = buur(staat.dia, -1);
+    if (doel === null) return;
+    ga(doel, stappenVan(huidigeAflevering().dias[doel]));
   };
 
   const wisselNotities = () => {
@@ -957,7 +925,7 @@ const Presentatie = (() => {
 
   const wisselLive = () => {
     const dia = huidigeDia();
-    if (!dia || dia.type !== 'simulatie') return;
+    if (!simulatieVan(dia)) return;
     staat.live = !staat.live;
     wijzig();
   };
@@ -1014,8 +982,33 @@ const Presentatie = (() => {
     setTimeout(verstuur, 800);
   };
 
+  const wisselLaser = () => {
+    staat.laser = !staat.laser;
+    if (!staat.laser) {
+      zetLaser(0, 0, false);
+      if (kanaal) kanaal.postMessage({ soort: 'laser', aan: false });
+    }
+    toonScherm();
+  };
+
+  const startPresenteren = (vanafHuidige) => {
+    if (!huidigeAflevering()) return;
+    if (typeof PresentatieEditor !== 'undefined' && PresentatieEditor.isOpen()) PresentatieEditor.wissel();
+    staat.presenteren = true;
+    if (!document.fullscreenElement) openBeamer();
+    ga(vanafHuidige ? staat.dia : eersteZichtbare());
+  };
+
+  const stopPresenteren = () => {
+    staat.presenteren = false;
+    zetLaser(0, 0, false);
+    if (kanaal) kanaal.postMessage({ soort: 'laser', aan: false });
+    wijzig();
+  };
+
   const stapTerug = () => {
-    if (staat.overzicht) wisselOverzicht();
+    if (staat.presenteren) stopPresenteren();
+    else if (staat.overzicht) wisselOverzicht();
     else if (staat.live) wisselLive();
     else if (staat.aflevering !== null && !document.fullscreenElement) naarMenu();
   };
@@ -1033,11 +1026,15 @@ const Presentatie = (() => {
     'timer-reset': resetTimer,
     volledig: wisselVolledig,
     beamer: openBeamer,
+    laser: wisselLaser,
+    'presenteer-dia': () => startPresenteren(true),
+    'presenteer-begin': () => startPresenteren(false),
+    'stop-presenteren': stopPresenteren,
     editor: () => typeof PresentatieEditor !== 'undefined' && PresentatieEditor.wissel(),
     'nieuwe-aflevering': () => typeof PresentatieEditor !== 'undefined' && PresentatieEditor.nieuweAflevering(),
     download: downloadConfig,
-    herstel: () => {
-      if (window.confirm(herstelBevestiging())) herstelStandaard();
+    herstel: async () => {
+      if (await Dialoog.bevestig(herstelBevestiging(), { titel: 'Terug naar de standaardversie', ok: 'Ja, ga terug', annuleer: 'Nee, laat maar', gevaar: true })) herstelStandaard();
     },
     'bekijk-standaard': bekijkStandaard,
     'gebruik-standaard': gebruikNieuweStandaard,
@@ -1074,59 +1071,13 @@ const Presentatie = (() => {
     },
   };
 
-  const volgFocus = (pad) => {
-    const doel = spelerEl.querySelector(`[data-bewerk="${pad}"]`);
-    if (!doel) return;
-    doel.focus();
-    const bereik = document.createRange();
-    bereik.selectNodeContents(doel);
-    bereik.collapse(false);
-    const selectie = window.getSelection();
-    selectie.removeAllRanges();
-    selectie.addRange(bereik);
-  };
-
-  const bindBewerken = () => {
-    spelerEl.addEventListener('input', (gebeurtenis) => {
-      const knoop = gebeurtenis.target.closest && gebeurtenis.target.closest('[data-bewerk]');
-      const dia = huidigeDia();
-      if (!knoop || !staat.bewerken || !dia) return;
-      zetPad(dia, knoop.dataset.bewerk, knoop.textContent.replace(/\s*\n+\s*/g, ' '));
-      bewaarAangepast();
-      planPassen();
-      if (typeof PresentatieEditor !== 'undefined') PresentatieEditor.synchroniseer();
-    });
-    spelerEl.addEventListener('keydown', (gebeurtenis) => {
-      const knoop = gebeurtenis.target.closest && gebeurtenis.target.closest('li[data-bewerk]');
-      const dia = huidigeDia();
-      if (!knoop || !staat.bewerken || !dia || gebeurtenis.shiftKey) return;
-      const stukken = knoop.dataset.bewerk.split('.');
-      const positie = Number(stukken.pop());
-      const lijstPad = stukken.join('.');
-      const rij = padOp(dia, lijstPad);
-      if (!Array.isArray(rij)) return;
-      if (gebeurtenis.key === 'Enter') {
-        gebeurtenis.preventDefault();
-        rij.splice(positie + 1, 0, '');
-        bewaarAangepast();
-        toonScherm(true);
-        volgFocus(`${lijstPad}.${positie + 1}`);
-        if (typeof PresentatieEditor !== 'undefined') PresentatieEditor.synchroniseer();
-      } else if (gebeurtenis.key === 'Backspace' && knoop.textContent === '' && rij.length > 1) {
-        gebeurtenis.preventDefault();
-        rij.splice(positie, 1);
-        bewaarAangepast();
-        toonScherm(true);
-        volgFocus(`${lijstPad}.${Math.max(0, positie - 1)}`);
-        if (typeof PresentatieEditor !== 'undefined') PresentatieEditor.synchroniseer();
-      }
-    });
-  };
-
   const bindEvents = () => {
-    bindBewerken();
     document.addEventListener('click', (gebeurtenis) => {
       if (BEAMER) return;
+      if (!staat.bewerken && !staat.overzicht && !staat.live && gebeurtenis.target.closest('.pr-podium .pr-stage') && !gebeurtenis.target.closest('a, button, input, textarea, video[controls], [data-actie]')) {
+        volgende();
+        return;
+      }
       const doel = gebeurtenis.target.closest('[data-actie]');
       if (doel && acties[doel.dataset.actie]) acties[doel.dataset.actie](doel);
     });
@@ -1141,6 +1092,7 @@ const Presentatie = (() => {
         if (gebeurtenis.key === 'Escape') gebeurtenis.target.blur();
         return;
       }
+      if (staat.bewerken) return;
       if (gebeurtenis.target.closest && gebeurtenis.target.closest('input, textarea, select')) return;
       const toets = gebeurtenis.key;
       const knopFocus = gebeurtenis.target.closest && gebeurtenis.target.closest('button, a, summary');
@@ -1160,9 +1112,26 @@ const Presentatie = (() => {
         wisselNotities();
       } else if (toets.toLowerCase() === 'f') {
         wisselVolledig();
-      } else if (toets.toLowerCase() === 'e' && !staat.volledig) {
+      } else if (toets.toLowerCase() === 'l') {
+        wisselLaser();
+      } else if (toets.toLowerCase() === 'e' && !staat.volledig && !staat.presenteren) {
         acties.editor();
       }
+    });
+
+    spelerEl.addEventListener('pointermove', (gebeurtenis) => {
+      if (!staat.laser || BEAMER || staat.bewerken) return;
+      const vlak = gebeurtenis.target.closest && gebeurtenis.target.closest('.pr-podium .pr-vlak');
+      if (!vlak) {
+        zetLaser(0, 0, false);
+        if (kanaal) kanaal.postMessage({ soort: 'laser', aan: false });
+        return;
+      }
+      const vak = vlak.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (gebeurtenis.clientX - vak.left) / vak.width));
+      const y = Math.min(1, Math.max(0, (gebeurtenis.clientY - vak.top) / vak.height));
+      zetLaser(x, y, true);
+      if (kanaal) kanaal.postMessage({ soort: 'laser', x, y, aan: true });
     });
 
     let startX = null;
@@ -1206,12 +1175,17 @@ const Presentatie = (() => {
       return;
     }
     if (bericht.soort === 'film' && BEAMER) {
-      const film = [...spelerEl.querySelectorAll('video')].find((item) => item.getAttribute('src') === bericht.src);
+      const film = [...spelerEl.querySelectorAll('.pr-podium video')].find((item) => item.getAttribute('src') === bericht.src);
       if (film) zetFilm(film, bericht.tijd, bericht.speelt);
       return;
     }
+    if (bericht.soort === 'laser' && BEAMER) {
+      zetLaser(bericht.x || 0, bericht.y || 0, bericht.aan === true);
+      return;
+    }
     if (bericht.soort !== 'staat' || !BEAMER) return;
-    const zelfdeDia = staat.les === bericht.les && staat.aflevering === bericht.aflevering && staat.dia === bericht.dia && staat.onthul === bericht.onthul && staat.live === bericht.live;
+    const zelfdeDia = staat.les === bericht.les && staat.aflevering === bericht.aflevering && staat.dia === bericht.dia && staat.live === bericht.live;
+    const vorigeStap = staat.onthul;
     Object.assign(staat, {
       les: bericht.les,
       aflevering: bericht.aflevering,
@@ -1219,10 +1193,16 @@ const Presentatie = (() => {
       onthul: bericht.onthul,
       live: bericht.live,
       timers: bericht.timers,
+      richting: bericht.richting || 1,
       overzicht: false,
     });
-    if (zelfdeDia && staat.aflevering !== null && spelerEl.querySelector('.pr-podium')) vervangTimer();
-    else toonScherm();
+    const stage = spelerEl.querySelector('.pr-podium .pr-stage');
+    if (zelfdeDia && staat.aflevering !== null && stage) {
+      if (vorigeStap !== bericht.onthul) PresentatieStage.zetStap(stage, huidigeDia(), bericht.onthul, bericht.onthul > vorigeStap);
+      vervangTimer();
+    } else {
+      toonScherm();
+    }
   };
 
   const start = async () => {
@@ -1254,7 +1234,7 @@ const Presentatie = (() => {
     await laadStandaard();
     if (isAdmin) {
       const lokaal = leesLokaal();
-      if (lokaal && lokaal.geupload === false && geldig(lokaal.data)) {
+      if (lokaal && lokaal.geupload === false && bruikbaar(lokaal.data)) {
         PRESENTATIES.splice(0, PRESENTATIES.length, ...lokaal.data);
         if (!BEAMER) await uploadNaarAccount();
       } else {
@@ -1280,8 +1260,6 @@ const Presentatie = (() => {
     });
     window.addEventListener('resize', planPassen);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(planPassen).observe(spelerEl);
-    spelerEl.addEventListener('load', planPassen, true);
-    spelerEl.addEventListener('loadedmetadata', planPassen, true);
     if (!BEAMER) leesHash();
     toonScherm();
     if (BEAMER && kanaal) kanaal.postMessage({ soort: 'vraag-staat' });
@@ -1300,9 +1278,9 @@ const Presentatie = (() => {
     ga,
     naarMenu,
     wisselNotities,
-    bewaar: () => {
-      const gelukt = bewaarAangepast();
-      return gelukt;
+    bewaar: (afzonderlijk = false) => {
+      if (afzonderlijk) laatstePush = 0;
+      return bewaarAangepast();
     },
     vergeetTimer: (id) => {
       delete staat.timers[id];
@@ -1313,11 +1291,12 @@ const Presentatie = (() => {
     herstelBevestiging,
     ongedaan,
     kanOngedaan: () => geschiedenis.length > 0,
-    zetPad,
+    opnieuw,
+    kanOpnieuw: () => toekomst.length > 0,
     bron,
     gebruiker: () => gebruikerId,
     vervang: (data) => {
-      if (!geldig(data)) return false;
+      if (!bruikbaar(data)) return false;
       PRESENTATIES.splice(0, PRESENTATIES.length, ...data);
       bewaarAangepast();
       staat.aflevering = null;
@@ -1333,7 +1312,7 @@ const Presentatie = (() => {
     heeftConcept,
     gepubliceerd: () => standaardKopie,
     zetConcept: (data) => {
-      if (!isAdmin || !geldig(data)) return false;
+      if (!isAdmin || !bruikbaar(data)) return false;
       PRESENTATIES.splice(0, PRESENTATIES.length, ...data);
       bewaarAangepast();
       if (!huidigeAflevering()) staat.aflevering = null;
@@ -1348,6 +1327,8 @@ const Presentatie = (() => {
     },
     bekijkStandaard,
     stelVoor,
+    presenteer: startPresenteren,
+    plan: planPassen,
   };
   return api;
 })();
