@@ -2,7 +2,7 @@ const Voorbeeld = (() => {
   const SLEUTEL = 'voorbeeld-klas';
   const NUL_ID = '00000000-0000-0000-0000-000000000000';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const SCHRIJVEND = ['record_visit', 'record_view', 'complete_lesson', 'save_game_result', 'submit_feedback'];
+  const SCHRIJVEND = ['record_visit', 'record_view', 'complete_lesson', 'save_game_result', 'submit_feedback', 'save_planet', 'delete_planet'];
   const NIVEAUS = { lesson1: 1, lesson2: 2, lesson3: 3, full: 3 };
 
   let klasId = null;

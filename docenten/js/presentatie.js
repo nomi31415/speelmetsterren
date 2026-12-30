@@ -36,6 +36,7 @@ const Presentatie = (() => {
   };
 
   PresentatieModel.migreer(PRESENTATIES);
+  const BASIS_LESSEN = JSON.parse(JSON.stringify(PRESENTATIES));
   let basisHash = hash(JSON.stringify(PRESENTATIES));
 
   const meldStatus = (tekst, fout = false) => {
@@ -45,7 +46,13 @@ const Presentatie = (() => {
 
   const bruikbaar = (data) => {
     const goed = Array.isArray(data) && data.length > 0 && data.every((les) => les && Array.isArray(les.afleveringen) && les.afleveringen.length > 0 && les.afleveringen.every((aflevering) => Array.isArray(aflevering.dias) && aflevering.dias.length > 0));
-    if (goed) PresentatieModel.migreer(data);
+    if (goed) {
+      PresentatieModel.migreer(data);
+      BASIS_LESSEN.forEach((les) => {
+        if (!data.some((deel) => deel.les === les.les)) data.push(JSON.parse(JSON.stringify(les)));
+      });
+      data.sort((a, b) => a.les - b.les);
+    }
     return goed;
   };
 
@@ -729,6 +736,15 @@ const Presentatie = (() => {
     );
   };
 
+  const lesSchakelaar = () => {
+    if (PRESENTATIES.length < 2) return null;
+    return maak(
+      'div',
+      { class: 'pr-lesschakelaar', role: 'group', 'aria-label': 'Kies de les' },
+      ...PRESENTATIES.map((les) => maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'kies-les', 'data-les': String(les.les), 'aria-pressed': String(les.les === presentatie().les) }, `Les ${les.les}`)),
+    );
+  };
+
   const menu = () => {
     const les = presentatie();
     const kaarten = les.afleveringen.map((aflevering, positie) => {
@@ -750,7 +766,7 @@ const Presentatie = (() => {
         'header',
         { class: 'pr-menu-kop' },
         maak('a', { class: 'pr-knop pr-knop-stil', href: 'dashboard.html' }, '← Terug naar klassen'),
-        maak('div', {}, maak('p', { class: 'pr-etiket' }, `Les ${les.les}`), maak('h1', {}, les.titel), maak('p', { class: 'hint' }, `${les.afleveringen.length} afleveringen · ongeveer ${totaalMinuten} minuten`)),
+        maak('div', {}, lesSchakelaar(), maak('p', { class: 'pr-etiket' }, `Les ${les.les}`), maak('h1', {}, les.titel), maak('p', { class: 'hint' }, `${les.afleveringen.length} afleveringen · ongeveer ${totaalMinuten} minuten`)),
         maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'beamer' }, 'Open beamerscherm'),
       ),
       menuBanner(),
@@ -1031,6 +1047,10 @@ const Presentatie = (() => {
     'presenteer-begin': () => startPresenteren(false),
     'stop-presenteren': stopPresenteren,
     editor: () => typeof PresentatieEditor !== 'undefined' && PresentatieEditor.wissel(),
+    'kies-les': (doel) => {
+      staat.les = Number(doel.dataset.les);
+      wijzig();
+    },
     'nieuwe-aflevering': () => typeof PresentatieEditor !== 'undefined' && PresentatieEditor.nieuweAflevering(),
     download: downloadConfig,
     herstel: async () => {

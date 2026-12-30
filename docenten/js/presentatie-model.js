@@ -374,18 +374,19 @@ const PresentatieModel = (() => {
         const x = metTekst ? 900 : 120;
         const b = metTekst ? 900 : 1680;
         if (metTekst) opsomming(oud.punten, 120, 260, 720, 740, { maxGrootte: 52, vast: true });
+        const aantal = (oud.beelden || []).length;
         if (oud.ondertitel) {
           const start = onder(oud.ondertitel, 440, { uitlijn: 'midden' });
-          start.animatie = { soort: 'geen', stap: 0, weg: 1 };
+          if (aantal > 1) start.animatie = { soort: 'geen', stap: 0, weg: 1 };
         }
         if (oud.link) {
           const knop = tel(nieuwKnop(nieuw, 640, 580, 640, 110, `${oud.link.tekst} ↗`, oud.link.url));
-          knop.animatie = { soort: 'geen', stap: 0, weg: 1 };
+          if (aantal > 1) knop.animatie = { soort: 'geen', stap: 0, weg: 1 };
         }
-        const aantal = (oud.beelden || []).length;
         (oud.beelden || []).forEach((beeld, positie) => {
           const eerder = nieuw.objecten.length;
           beeldVak(beeld, x, 230, b, 780);
+          if (aantal < 2) return;
           nieuw.objecten.slice(eerder).forEach((voorwerp) => {
             voorwerp.animatie = { soort: 'verschijnen', stap: positie + 1 };
             if (positie < aantal - 1) voorwerp.animatie.weg = positie + 2;

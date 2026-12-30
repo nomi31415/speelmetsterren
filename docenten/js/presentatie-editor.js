@@ -338,6 +338,53 @@ const PresentatieEditor = (() => {
     selectie.addRange(bereik);
   };
 
+  let caretEl = null;
+
+  const verbergCaret = () => {
+    if (caretEl) caretEl.hidden = true;
+  };
+
+  const werkCaretBij = () => {
+    const doel = bewerktCel || (bewerktId && knoopVan(bewerktId) ? knoopVan(bewerktId).querySelector('.pr-t-tekst') : null);
+    const selectie = window.getSelection();
+    if (!doel || !selectie || !selectie.rangeCount || !selectie.isCollapsed || !doel.contains(selectie.anchorNode)) {
+      verbergCaret();
+      return;
+    }
+    const bereik = selectie.getRangeAt(0);
+    let vak = bereik.getClientRects()[0];
+    if (!vak || (!vak.height && !vak.width)) {
+      const knoop = bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement;
+      const rand = knoop.getBoundingClientRect();
+      const regel = parseFloat(getComputedStyle(knoop).fontSize) * schaal() * 1.2;
+      vak = { left: rand.left, top: rand.top, height: regel };
+    }
+    if (!vak.height) {
+      verbergCaret();
+      return;
+    }
+    if (!caretEl) {
+      caretEl = document.createElement('div');
+      caretEl.className = 'pr-caret';
+      caretEl.setAttribute('aria-hidden', 'true');
+      document.body.append(caretEl);
+    }
+    const kleur = getComputedStyle(bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement).color;
+    caretEl.style.left = `${vak.left - 1}px`;
+    caretEl.style.top = `${vak.top}px`;
+    caretEl.style.height = `${vak.height}px`;
+    caretEl.style.background = kleur;
+    caretEl.hidden = false;
+    caretEl.classList.remove('pr-caret-knipper');
+    void caretEl.offsetWidth;
+    caretEl.classList.add('pr-caret-knipper');
+  };
+
+  ['selectionchange', 'input', 'keyup', 'pointerup', 'resize'].forEach((naam) => {
+    (naam === 'resize' ? window : document).addEventListener(naam, werkCaretBij);
+  });
+  window.addEventListener('scroll', werkCaretBij, true);
+
   const startTekstBewerken = (voorwerp, punt, alles = false) => {
     const knoop = knoopVan(voorwerp.id);
     const tekst = knoop && knoop.querySelector('.pr-t-tekst');
@@ -372,6 +419,7 @@ const PresentatieEditor = (() => {
   };
 
   const stopBewerken = () => {
+    verbergCaret();
     if (bewerktCel) {
       const cel = bewerktCel;
       bewerktCel = null;
@@ -1601,11 +1649,28 @@ const PresentatieEditor = (() => {
     if (!miniEl) return;
     const aflevering = gegevensVan();
     let sleepVan = null;
-    miniEl.replaceChildren(
-      maak(
-        'ol',
-        { class: 'pr-ed-minilijst' },
-        ...aflevering.dias.map((item, positie) => {
+    let invoegPlek = null;
+    const lijst = maak('ol', { class: 'pr-ed-minilijst' });
+    const wisInvoeg = () => {
+      invoegPlek = null;
+      lijst.querySelectorAll('.pr-ed-invoeg-voor, .pr-ed-invoeg-na').forEach((item) => item.classList.remove('pr-ed-invoeg-voor', 'pr-ed-invoeg-na'));
+    };
+    const zetInvoeg = (plek) => {
+      if (plek === invoegPlek) return;
+      wisInvoeg();
+      if (plek === null || plek === sleepVan || plek === sleepVan + 1) return;
+      invoegPlek = plek;
+      const items = lijst.children;
+      if (plek < items.length) items[plek].classList.add('pr-ed-invoeg-voor');
+      else items[items.length - 1].classList.add('pr-ed-invoeg-na');
+    };
+    const eindeSleep = () => {
+      sleepVan = null;
+      wisInvoeg();
+      lijst.querySelectorAll('.pr-ed-mini-sleept').forEach((knop) => knop.classList.remove('pr-ed-mini-sleept'));
+    };
+    lijst.append(
+      ...aflevering.dias.map((item, positie) => {
           const vak = maak('span', { class: 'pr-ed-mini-vlak', 'data-positie': String(positie) }, PresentatieStage.miniatuur(item, aflevering, api().bron));
           const knop = maak(
             'button',
@@ -1637,25 +1702,42 @@ const PresentatieEditor = (() => {
                 sleepVan = positie;
                 gebeurtenis.dataTransfer.effectAllowed = 'move';
                 gebeurtenis.dataTransfer.setData('text/plain', String(positie));
+                const dit = gebeurtenis.currentTarget;
+                requestAnimationFrame(() => dit.classList.add('pr-ed-mini-sleept'));
               },
-              ondragover: (gebeurtenis) => gebeurtenis.preventDefault(),
+              ondragend: eindeSleep,
+              ondragover: (gebeurtenis) => {
+                if (sleepVan === null) return;
+                gebeurtenis.preventDefault();
+                gebeurtenis.dataTransfer.dropEffect = 'move';
+                const vak = gebeurtenis.currentTarget.getBoundingClientRect();
+                const waagrecht = getComputedStyle(lijst).flexDirection === 'row';
+                const eerste = waagrecht ? gebeurtenis.clientX < vak.left + vak.width / 2 : gebeurtenis.clientY < vak.top + vak.height / 2;
+                zetInvoeg(eerste ? positie : positie + 1);
+              },
               ondrop: (gebeurtenis) => {
                 gebeurtenis.preventDefault();
-                if (sleepVan === null || sleepVan === positie) return;
-                const [verplaatst] = aflevering.dias.splice(sleepVan, 1);
-                aflevering.dias.splice(positie, 0, verplaatst);
-                sleepVan = null;
+                const plek = invoegPlek;
+                const van = sleepVan;
+                eindeSleep();
+                if (van === null || plek === null) return;
+                const doel = plek > van ? plek - 1 : plek;
+                const [verplaatst] = aflevering.dias.splice(van, 1);
+                aflevering.dias.splice(doel, 0, verplaatst);
                 api().bewaar(true);
-                api().ga(positie);
+                api().ga(doel);
               },
             },
             maak('span', { class: 'pr-ed-mini-nr' }, String(positie + 1)),
             vak,
           );
           return maak('li', {}, knop);
-        }),
-      ),
+      }),
     );
+    miniEl.replaceChildren(lijst);
+    lijst.addEventListener('dragleave', (gebeurtenis) => {
+      if (!lijst.contains(gebeurtenis.relatedTarget)) wisInvoeg();
+    });
     PresentatieStage.pas(miniEl);
   };
 

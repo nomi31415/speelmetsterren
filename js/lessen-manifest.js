@@ -12,6 +12,19 @@ const LESSEN = [
       { slug: 'feedback', titel: 'Feedback' },
     ],
   },
+  {
+    nummer: 2,
+    titel: 'Buitenaards leven',
+    map: 'lessen/les2',
+    secties: [
+      { slug: 'heelal', titel: 'Waaruit bestaat het heelal?' },
+      { slug: 'melkweg', titel: 'De Melkweg' },
+      { slug: 'ster', titel: 'Het leven van een ster' },
+      { slug: 'exoplaneten', titel: 'Wat zijn exoplaneten?' },
+      { slug: 'buitenaardsleven', titel: 'Buitenaards leven' },
+      { slug: 'simulatie', titel: 'Maak je eigen planeet' },
+    ],
+  },
 ];
 
 const SPELLEN = [
