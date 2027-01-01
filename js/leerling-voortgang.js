@@ -43,8 +43,11 @@ const Voortgang = (() => {
       p_duration_seconds: seconden == null ? null : Math.round(seconden),
     });
 
+  const scorebord = (studentId, spelId) =>
+    aanroepen('get_game_scoreboard', { p_student_id: studentId, p_game_id: spelId });
+
   const feedbackVersturen = (studentId, les, bericht) =>
     aanroepen('submit_feedback', { p_student_id: studentId, p_lesson_number: les, p_message: bericht });
 
-  return { laden, toegang, bezoek, bekeken, lesAfgerond, spelResultaat, feedbackVersturen };
+  return { laden, toegang, bezoek, bekeken, lesAfgerond, spelResultaat, scorebord, feedbackVersturen };
 })();

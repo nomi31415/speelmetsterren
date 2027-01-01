@@ -30,6 +30,7 @@ const PresentatieModel = (() => {
   const ANIMATIES = [
     ['geen', 'Geen animatie'],
     ['verschijnen', 'Verschijnen'],
+    ['zacht', 'Zacht verschijnen'],
     ['invliegen-links', 'Invliegen van links'],
     ['invliegen-onder', 'Invliegen van onder'],
     ['zoom', 'Zoom in'],
@@ -38,6 +39,7 @@ const PresentatieModel = (() => {
   const OVERGANGEN = [
     ['geen', 'Geen overgang'],
     ['vervagen', 'Vervagen'],
+    ['oplossen', 'Zacht oplossen'],
     ['schuiven', 'Schuiven'],
   ];
 
@@ -48,7 +50,7 @@ const PresentatieModel = (() => {
     ['lijn', 'Lijn'],
   ];
 
-  const SOORTEN = ['tekst', 'beeld', 'film', 'vorm', 'tabel', 'knop', 'simulatie', 'timer'];
+  const SOORTEN = ['tekst', 'beeld', 'film', 'vorm', 'tabel', 'knop', 'simulatie', 'timer', 'grafiek'];
 
   const esc = (tekst) => String(tekst === undefined || tekst === null ? '' : tekst).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -75,7 +77,13 @@ const PresentatieModel = (() => {
         const naam = kind.nodeName.toLowerCase();
         if (naam === 'br') {
           uit.push('<br>');
-        } else if (naam === 'b' || naam === 'strong' || naam === 'i' || naam === 'em' || naam === 'u') {
+        } else if (naam === 'a') {
+          const adres = (kind.getAttribute('href') || '').trim();
+          const echt = /^https?:\/\/[^\s"<>]+$/i.test(adres);
+          if (echt) uit.push(`<a href="${adres}">`);
+          loop(kind);
+          if (echt) uit.push('</a>');
+        } else if (naam === 'b' || naam === 'strong' || naam === 'i' || naam === 'em' || naam === 'u' || naam === 'sup' || naam === 'sub') {
           const tag = naam === 'strong' ? 'b' : naam === 'em' ? 'i' : naam;
           uit.push(`<${tag}>`);
           loop(kind);
@@ -89,15 +97,20 @@ const PresentatieModel = (() => {
           const vet = kind.style && (kind.style.fontWeight === 'bold' || Number(kind.style.fontWeight) >= 600);
           const schuin = kind.style && kind.style.fontStyle === 'italic';
           const streep = kind.style && /underline/.test(kind.style.textDecoration || '');
+          const hoogLaag = kind.style && (kind.style.verticalAlign === 'super' ? 'sup' : kind.style.verticalAlign === 'sub' ? 'sub' : '');
+          if (hoogLaag) uit.push(`<${hoogLaag}>`);
           if (vet) uit.push('<b>');
           if (schuin) uit.push('<i>');
           if (streep) uit.push('<u>');
-          if (kleur) uit.push(`<span style="color:${kleur}">`);
+          const achtergrond = kind.style && kind.style.backgroundColor && !/transparent|,\s*0\)$/.test(kind.style.backgroundColor) ? naarHex(kind.style.backgroundColor) : null;
+          const stijl = [kleur ? `color:${kleur}` : '', achtergrond ? `background-color:${achtergrond}` : ''].filter(Boolean).join(';');
+          if (stijl) uit.push(`<span style="${stijl}">`);
           loop(kind);
-          if (kleur) uit.push('</span>');
+          if (stijl) uit.push('</span>');
           if (streep) uit.push('</u>');
           if (schuin) uit.push('</i>');
           if (vet) uit.push('</b>');
+          if (hoogLaag) uit.push(`</${hoogLaag}>`);
         } else if (naam === 'div' || naam === 'p') {
           const eerder = uit.length;
           loop(kind);
@@ -189,6 +202,16 @@ const PresentatieModel = (() => {
   const nieuwFilm = (dia, x, y, w, h, bron, rest = {}) => basis(dia, 'film', x, y, w, h, { src: bron, poster: '', alt: '', bediening: false, ...rest });
   const nieuwVorm = (dia, vorm, x, y, w, h, rest = {}) => basis(dia, 'vorm', x, y, w, h, { vorm, vulling: '#ffc94d', dekking: 1, rand: '', randdikte: 0, afronding: 0, ...rest });
   const nieuwTabel = (dia, x, y, w, h, rijen, rest = {}) => basis(dia, 'tabel', x, y, w, h, { rijen, kop: true, grootte: 40, kleur: '#ffffff', font: 'site', lijnkleur: '#c5cbf6', ...rest });
+  const GRAFIEKSOORTEN = [['staaf', 'Staafgrafiek'], ['lijn', 'Lijngrafiek'], ['taart', 'Cirkeldiagram']];
+  const nieuwGrafiek = (dia, x, y, w, h, rest = {}) => basis(dia, 'grafiek', x, y, w, h, {
+    soort: 'staaf',
+    titel: 'Titel van de grafiek',
+    reeks: [{ naam: 'Mercurius', waarde: 4 }, { naam: 'Venus', waarde: 7 }, { naam: 'Aarde', waarde: 8 }, { naam: 'Mars', waarde: 5 }],
+    grootte: 32,
+    kleur: '#ffffff',
+    font: 'site',
+    ...rest,
+  });
   const nieuwKnop = (dia, x, y, w, h, tekst, href, rest = {}) => basis(dia, 'knop', x, y, w, h, { tekst, href, vulling: '#ffc94d', kleur: '#1b1445', grootte: 44, ...rest });
 
   const nieuweDia = (titel = 'Nieuwe dia') => {
@@ -416,6 +439,11 @@ const PresentatieModel = (() => {
     return data;
   };
 
+  const kopVoet = (aflevering, index) => {
+    if (!aflevering || (aflevering.kopvoetNietEerste && index === 0)) return { kop: '', voet: '', nummer: '' };
+    return { kop: aflevering.kop || '', voet: aflevering.voet || '', nummer: aflevering.dianummer ? String(index + 1) : '' };
+  };
+
   const kopieerDia = (dia) => JSON.parse(JSON.stringify(dia));
 
   const delen = (voorwerp, dia) => {
@@ -431,8 +459,135 @@ const PresentatieModel = (() => {
     return { x, y, w: Math.max(...rechts) - x, h: Math.max(...onder) - y };
   };
 
+
+  const TABEL = (() => {
+    const maten = (voorwerp) => ({ rijen: voorwerp.rijen.length, kolommen: voorwerp.rijen[0].length });
+
+    const gelijkTrekken = (voorwerp) => {
+      const { rijen, kolommen } = maten(voorwerp);
+      const bron = voorwerp.cellen || [];
+      voorwerp.cellen = Array.from({ length: rijen }, (_, rij) => Array.from({ length: kolommen }, (_, kolom) => (bron[rij] && bron[rij][kolom]) || null));
+      voorwerp.samen = (voorwerp.samen || []).filter((deel) => deel.r + deel.h <= rijen && deel.k + deel.b <= kolommen);
+    };
+
+    const cel = (voorwerp, rij, kolom) => (voorwerp.cellen && voorwerp.cellen[rij] && voorwerp.cellen[rij][kolom]) || {};
+
+    const zetCel = (voorwerp, rij, kolom, sleutel, waarde) => {
+      gelijkTrekken(voorwerp);
+      const huidig = { ...(voorwerp.cellen[rij][kolom] || {}) };
+      if (waarde === undefined || waarde === null || waarde === '') delete huidig[sleutel];
+      else huidig[sleutel] = waarde;
+      voorwerp.cellen[rij][kolom] = Object.keys(huidig).length ? huidig : null;
+    };
+
+    const deelOp = (voorwerp, rij, kolom) => (voorwerp.samen || []).find((deel) => rij >= deel.r && rij < deel.r + deel.h && kolom >= deel.k && kolom < deel.k + deel.b) || null;
+
+    const kaart = (voorwerp) => {
+      const { rijen, kolommen } = maten(voorwerp);
+      const uit = Array.from({ length: rijen }, () => Array.from({ length: kolommen }, () => ({ b: 1, h: 1, verborgen: false })));
+      (voorwerp.samen || []).forEach((deel) => {
+        for (let rij = deel.r; rij < deel.r + deel.h; rij += 1) {
+          for (let kolom = deel.k; kolom < deel.k + deel.b; kolom += 1) {
+            if (uit[rij] && uit[rij][kolom]) uit[rij][kolom] = { b: 1, h: 1, verborgen: true };
+          }
+        }
+        if (uit[deel.r] && uit[deel.r][deel.k]) uit[deel.r][deel.k] = { b: deel.b, h: deel.h, verborgen: false };
+      });
+      return uit;
+    };
+
+    const schuifDelen = (voorwerp, as, index, stap) => {
+      const start = as === 'rij' ? 'r' : 'k';
+      const lengte = as === 'rij' ? 'h' : 'b';
+      voorwerp.samen = (voorwerp.samen || []).map((deel) => {
+        const nieuw = { ...deel };
+        if (stap > 0) {
+          if (index <= nieuw[start]) nieuw[start] += 1;
+          else if (index < nieuw[start] + nieuw[lengte]) nieuw[lengte] += 1;
+        } else if (index < nieuw[start]) nieuw[start] -= 1;
+        else if (index < nieuw[start] + nieuw[lengte]) nieuw[lengte] -= 1;
+        return nieuw;
+      }).filter((deel) => deel.b > 1 || deel.h > 1);
+    };
+
+    const voegRij = (voorwerp, index) => {
+      gelijkTrekken(voorwerp);
+      const { kolommen } = maten(voorwerp);
+      const plek = Math.max(0, Math.min(index, voorwerp.rijen.length));
+      voorwerp.rijen.splice(plek, 0, Array.from({ length: kolommen }, () => ''));
+      voorwerp.cellen.splice(plek, 0, Array.from({ length: kolommen }, () => null));
+      schuifDelen(voorwerp, 'rij', plek, 1);
+    };
+
+    const voegKolom = (voorwerp, index) => {
+      gelijkTrekken(voorwerp);
+      const plek = Math.max(0, Math.min(index, voorwerp.rijen[0].length));
+      voorwerp.rijen.forEach((rij) => rij.splice(plek, 0, ''));
+      voorwerp.cellen.forEach((rij) => rij.splice(plek, 0, null));
+      schuifDelen(voorwerp, 'kolom', plek, 1);
+    };
+
+    const verwijderRij = (voorwerp, index) => {
+      if (voorwerp.rijen.length < 2) return false;
+      gelijkTrekken(voorwerp);
+      voorwerp.rijen.splice(index, 1);
+      voorwerp.cellen.splice(index, 1);
+      schuifDelen(voorwerp, 'rij', index, -1);
+      return true;
+    };
+
+    const verwijderKolom = (voorwerp, index) => {
+      if (voorwerp.rijen[0].length < 2) return false;
+      gelijkTrekken(voorwerp);
+      voorwerp.rijen.forEach((rij) => rij.splice(index, 1));
+      voorwerp.cellen.forEach((rij) => rij.splice(index, 1));
+      schuifDelen(voorwerp, 'kolom', index, -1);
+      return true;
+    };
+
+    const samenvoegen = (voorwerp, rij, kolom, richting) => {
+      gelijkTrekken(voorwerp);
+      const { rijen, kolommen } = maten(voorwerp);
+      const basis = deelOp(voorwerp, rij, kolom) || { r: rij, k: kolom, b: 1, h: 1 };
+      const nieuw = { ...basis };
+      if (richting === 'rechts') {
+        if (basis.k + basis.b >= kolommen) return false;
+        nieuw.b += 1;
+      } else {
+        if (basis.r + basis.h >= rijen) return false;
+        nieuw.h += 1;
+      }
+      const raakt = (deel) => deel !== basis && !(deel.r >= nieuw.r + nieuw.h || deel.r + deel.h <= nieuw.r || deel.k >= nieuw.k + nieuw.b || deel.k + deel.b <= nieuw.k);
+      const storend = (voorwerp.samen || []).filter(raakt);
+      if (storend.some((deel) => deel.r < nieuw.r || deel.k < nieuw.k || deel.r + deel.h > nieuw.r + nieuw.h || deel.k + deel.b > nieuw.k + nieuw.b)) return false;
+      const teksten = [];
+      for (let r = nieuw.r; r < nieuw.r + nieuw.h; r += 1) {
+        for (let k = nieuw.k; k < nieuw.k + nieuw.b; k += 1) {
+          if (r === nieuw.r && k === nieuw.k) continue;
+          if (voorwerp.rijen[r][k]) teksten.push(voorwerp.rijen[r][k]);
+          voorwerp.rijen[r][k] = '';
+        }
+      }
+      voorwerp.rijen[nieuw.r][nieuw.k] = [voorwerp.rijen[nieuw.r][nieuw.k], ...teksten].filter(Boolean).join(' ');
+      voorwerp.samen = (voorwerp.samen || []).filter((deel) => deel !== basis && !storend.includes(deel));
+      voorwerp.samen.push(nieuw);
+      return true;
+    };
+
+    const splitsen = (voorwerp, rij, kolom) => {
+      const deel = deelOp(voorwerp, rij, kolom);
+      if (!deel) return false;
+      voorwerp.samen = voorwerp.samen.filter((ander) => ander !== deel);
+      return true;
+    };
+
+    return { cel, zetCel, kaart, deelOp, voegRij, voegKolom, verwijderRij, verwijderKolom, samenvoegen, splitsen };
+  })();
+
   return {
     BREED,
+    TABEL,
+    kopVoet,
     HOOG,
     PALET,
     LETTERTYPEN,
@@ -457,6 +612,8 @@ const PresentatieModel = (() => {
     nieuwVorm,
     nieuwTabel,
     nieuwKnop,
+    nieuwGrafiek,
+    GRAFIEKSOORTEN,
     basis,
     migreer,
     migreerDia,

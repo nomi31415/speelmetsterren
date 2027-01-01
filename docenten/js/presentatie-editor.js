@@ -24,6 +24,7 @@ const PresentatieEditor = (() => {
   let paneelTab = 'object';
   let bewerktId = null;
   let bewerktCel = null;
+  let actieveCel = null;
   let sleutelDia = '';
   let indeling = 'opsomming';
   let nieuweSimulatie = SIMULATIES[0][0];
@@ -226,6 +227,57 @@ const PresentatieEditor = (() => {
       }),
     );
 
+  let openKleurPaneel = null;
+
+  const sluitKleurPaneel = () => {
+    if (!openKleurPaneel) return;
+    openKleurPaneel.paneel.hidden = true;
+    openKleurPaneel.knop.setAttribute('aria-expanded', 'false');
+    openKleurPaneel = null;
+  };
+
+  document.addEventListener('mousedown', (gebeurtenis) => {
+    if (openKleurPaneel && !openKleurPaneel.omhulsel.contains(gebeurtenis.target)) sluitKleurPaneel();
+  });
+  document.addEventListener('keydown', (gebeurtenis) => {
+    if (gebeurtenis.key === 'Escape' && openKleurPaneel) {
+      const { knop } = openKleurPaneel;
+      sluitKleurPaneel();
+      knop.focus();
+    }
+  });
+
+  const kleurMenu = (label, huidig, bijKeuze) => {
+    const staal = maak('span', { class: `pr-kleurstaal${huidig ? '' : ' pr-kleurstaal-leeg'}`, 'aria-hidden': 'true' });
+    if (huidig) staal.style.background = huidig;
+    const knop = maak('button', {
+      class: 'pr-lint-knop pr-kleurknop',
+      type: 'button',
+      title: label,
+      'aria-label': label,
+      'aria-haspopup': 'true',
+      'aria-expanded': 'false',
+      onmousedown: (gebeurtenis) => gebeurtenis.preventDefault(),
+    }, staal, maak('span', { class: 'pr-kleurpijl', 'aria-hidden': 'true' }, '\u25BE'));
+    const paneel = maak('div', { class: 'pr-kleurpaneel', hidden: '' }, kleuren(label, huidig, (waarde) => {
+      sluitKleurPaneel();
+      bijKeuze(waarde);
+    }));
+    const omhulsel = maak('div', { class: 'pr-kleurmenu' }, knop, paneel);
+    knop.addEventListener('click', () => {
+      const wasOpen = openKleurPaneel && openKleurPaneel.paneel === paneel;
+      sluitKleurPaneel();
+      if (wasOpen) return;
+      const doos = knop.getBoundingClientRect();
+      paneel.hidden = false;
+      paneel.style.top = `${Math.round(doos.bottom + 4)}px`;
+      paneel.style.left = `${Math.round(Math.min(doos.left, window.innerWidth - paneel.offsetWidth - 8))}px`;
+      knop.setAttribute('aria-expanded', 'true');
+      openKleurPaneel = { paneel, knop, omhulsel };
+    });
+    return omhulsel;
+  };
+
   const knopL = (tekst, titel, actie, opties = {}) => maak('button', {
     class: `pr-lint-knop${opties.aan ? ' pr-lint-aan' : ''}${opties.klasse ? ` ${opties.klasse}` : ''}`,
     type: 'button',
@@ -338,53 +390,6 @@ const PresentatieEditor = (() => {
     selectie.addRange(bereik);
   };
 
-  let caretEl = null;
-
-  const verbergCaret = () => {
-    if (caretEl) caretEl.hidden = true;
-  };
-
-  const werkCaretBij = () => {
-    const doel = bewerktCel || (bewerktId && knoopVan(bewerktId) ? knoopVan(bewerktId).querySelector('.pr-t-tekst') : null);
-    const selectie = window.getSelection();
-    if (!doel || !selectie || !selectie.rangeCount || !selectie.isCollapsed || !doel.contains(selectie.anchorNode)) {
-      verbergCaret();
-      return;
-    }
-    const bereik = selectie.getRangeAt(0);
-    let vak = bereik.getClientRects()[0];
-    if (!vak || (!vak.height && !vak.width)) {
-      const knoop = bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement;
-      const rand = knoop.getBoundingClientRect();
-      const regel = parseFloat(getComputedStyle(knoop).fontSize) * schaal() * 1.2;
-      vak = { left: rand.left, top: rand.top, height: regel };
-    }
-    if (!vak.height) {
-      verbergCaret();
-      return;
-    }
-    if (!caretEl) {
-      caretEl = document.createElement('div');
-      caretEl.className = 'pr-caret';
-      caretEl.setAttribute('aria-hidden', 'true');
-      document.body.append(caretEl);
-    }
-    const kleur = getComputedStyle(bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement).color;
-    caretEl.style.left = `${vak.left - 1}px`;
-    caretEl.style.top = `${vak.top}px`;
-    caretEl.style.height = `${vak.height}px`;
-    caretEl.style.background = kleur;
-    caretEl.hidden = false;
-    caretEl.classList.remove('pr-caret-knipper');
-    void caretEl.offsetWidth;
-    caretEl.classList.add('pr-caret-knipper');
-  };
-
-  ['selectionchange', 'input', 'keyup', 'pointerup', 'resize'].forEach((naam) => {
-    (naam === 'resize' ? window : document).addEventListener(naam, werkCaretBij);
-  });
-  window.addEventListener('scroll', werkCaretBij, true);
-
   const startTekstBewerken = (voorwerp, punt, alles = false) => {
     const knoop = knoopVan(voorwerp.id);
     const tekst = knoop && knoop.querySelector('.pr-t-tekst');
@@ -406,7 +411,28 @@ const PresentatieEditor = (() => {
     tekenFrames();
   };
 
+  const celVan = (voorwerp) => {
+    const bron = actieveCel && actieveCel.id === voorwerp.id ? actieveCel : { rij: 0, kolom: 0 };
+    const rij = Math.min(bron.rij, voorwerp.rijen.length - 1);
+    const kolom = Math.min(bron.kolom, voorwerp.rijen[0].length - 1);
+    const deel = M.TABEL.deelOp(voorwerp, rij, kolom);
+    return deel ? { rij: deel.r, kolom: deel.k } : { rij, kolom };
+  };
+
+  const markeerCel = () => {
+    if (!stageEl) return;
+    stageEl.querySelectorAll('.pr-cel-actief').forEach((knoop) => knoop.classList.remove('pr-cel-actief'));
+    const voorwerp = enkel();
+    if (!voorwerp || voorwerp.type !== 'tabel' || lintTab !== 'tabelindeling') return;
+    const knoop = knoopVan(voorwerp.id);
+    const plek = celVan(voorwerp);
+    const cel = knoop && knoop.querySelector(`[data-rij="${plek.rij}"][data-kolom="${plek.kolom}"]`);
+    if (cel) cel.classList.add('pr-cel-actief');
+  };
+
   const startCelBewerken = (cel) => {
+    const eigenaar = cel.closest('.pr-obj');
+    if (eigenaar) actieveCel = { id: eigenaar.dataset.id, rij: Number(cel.dataset.rij), kolom: Number(cel.dataset.kolom) };
     bewerktCel = cel;
     cel.contentEditable = 'plaintext-only';
     if (cel.contentEditable !== 'plaintext-only') cel.contentEditable = 'true';
@@ -419,7 +445,6 @@ const PresentatieEditor = (() => {
   };
 
   const stopBewerken = () => {
-    verbergCaret();
     if (bewerktCel) {
       const cel = bewerktCel;
       bewerktCel = null;
@@ -951,12 +976,13 @@ const PresentatieEditor = (() => {
   };
 
   const OPMAAKSLEUTELS = {
-    tekst: ['grootte', 'kleur', 'font', 'vet', 'uitlijn', 'verticaal', 'regelafstand', 'teken', 'dekking', 'schaduw'],
+    tekst: ['grootte', 'kleur', 'font', 'vet', 'uitlijn', 'verticaal', 'regelafstand', 'hoofdletters', 'teken', 'dekking', 'schaduw'],
     tabel: ['grootte', 'kleur', 'font', 'lijnkleur', 'dekking', 'schaduw'],
     knop: ['grootte', 'kleur', 'vulling', 'dekking', 'schaduw'],
     vorm: ['vulling', 'vulling2', 'dekking', 'rand', 'randdikte', 'afronding', 'schaduw'],
     beeld: ['dekking', 'schaduw', 'rand', 'randdikte', 'masker'],
     film: ['dekking', 'schaduw'],
+    grafiek: ['grootte', 'kleur', 'font', 'dekking', 'schaduw'],
   };
 
   const kopieerOpmaak = () => {
@@ -1086,6 +1112,85 @@ const PresentatieEditor = (() => {
   const voegTabelToe = () => {
     const plek = midden(1200, 300);
     voegToe(M.nieuwTabel(dia(), plek.x, plek.y, 1200, 300, [['Kop 1', 'Kop 2', 'Kop 3'], ['Tekst', 'Tekst', 'Tekst'], ['Tekst', 'Tekst', 'Tekst']]));
+  };
+
+  const voegGrafiekToe = () => {
+    const plek = midden(1100, 640);
+    voegToe(M.nieuwGrafiek(dia(), plek.x, plek.y, 1100, 640));
+  };
+
+  const grafiekTekst = (reeks) => reeks.map((rij) => `${rij.naam}: ${rij.waarde}`).join('\n');
+
+  const leesGrafiek = (tekst) => {
+    const regels = tekst.split('\n').map((regel) => regel.trim()).filter(Boolean);
+    const reeks = [];
+    for (const regel of regels) {
+      const delen = regel.match(/^(.*?)\s*[:;\t]\s*(-?[\d.,]+)$/);
+      const waarde = delen ? Number(delen[2].replace(',', '.')) : NaN;
+      if (!delen || !delen[1] || !Number.isFinite(waarde)) return { fout: `Deze regel begrijp ik niet: "${regel}". Schrijf bijvoorbeeld: Aarde: 8` };
+      reeks.push({ naam: delen[1], waarde });
+    }
+    if (!reeks.length) return { fout: 'Vul minstens één regel in, bijvoorbeeld: Aarde: 8' };
+    if (reeks.length > 12) return { fout: 'Een grafiek kan maximaal 12 regels hebben.' };
+    return { reeks };
+  };
+
+  const grafiekGegevens = async (voorwerp) => {
+    if (!voorwerp) return;
+    let tekst = grafiekTekst(voorwerp.reeks || []);
+    for (;;) {
+      const antwoord = await Dialoog.vraag('Zet elke staaf of taartpunt op een eigen regel: naam, dubbele punt, getal. Bijvoorbeeld "Aarde: 8".', tekst, { titel: 'Gegevens van de grafiek', ok: 'Opslaan', lang: true });
+      if (antwoord === null || antwoord === undefined || antwoord === false) return;
+      tekst = antwoord;
+      const uitkomst = leesGrafiek(antwoord);
+      if (uitkomst.fout) {
+        await Dialoog.meld(uitkomst.fout, { titel: 'Gegevens van de grafiek' });
+        continue;
+      }
+      voorwerp.reeks = uitkomst.reeks;
+      verversObject(voorwerp);
+      wijzigd();
+      verversMiniatuur();
+      bouwLint();
+      bouwPaneel();
+      return;
+    }
+  };
+
+  const voegKoppelingToe = async () => {
+    if (!bewerktId) return;
+    const id = bewerktId;
+    const bereik = bewaardeRange ? bewaardeRange.cloneRange() : null;
+    const antwoord = await Dialoog.vraag('Naar welk webadres moet de koppeling gaan? Selecteer eerst de woorden in je tekst die je wilt koppelen.', 'https://', { titel: 'Koppeling invoegen', plaatshouder: 'https://…' });
+    if (!antwoord) return;
+    let adres = antwoord.trim();
+    if (!/^https?:\/\//i.test(adres)) adres = `https://${adres}`;
+    try {
+      const gelezen = new URL(adres);
+      if (!gelezen.hostname.includes('.')) throw new Error('geen domein');
+    } catch (fout) {
+      void fout;
+      meld('Dat webadres klopt niet. Probeer bijvoorbeeld https://www.nasa.gov', true);
+      return;
+    }
+    const voorwerp = vind(id);
+    if (!voorwerp) return;
+    if (bewerktId !== id) startTekstBewerken(voorwerp, null);
+    if (bereik) {
+      const selectie = window.getSelection();
+      selectie.removeAllRanges();
+      selectie.addRange(bereik);
+      bewaardeRange = bereik;
+    }
+    opmaakInTekst('createLink', adres);
+  };
+
+  const zetKopVoet = (sleutel, waarde) => {
+    const aflevering = gegevensVan();
+    if (waarde === '' || waarde === false || waarde === undefined) delete aflevering[sleutel];
+    else aflevering[sleutel] = waarde;
+    herteken();
+    bouwLint();
   };
 
   const voegKnopToe = () => {
@@ -1237,6 +1342,23 @@ const PresentatieEditor = (() => {
       verversMiniatuur();
     }
     bouwLint();
+  };
+
+  const MARKERINGEN = [['Geel', '#ffe066'], ['Groen', '#7ff0b0'], ['Roze', '#ff9ec7'], ['Lichtblauw', '#8fd3ff']];
+
+  const markeer = (kleur) => {
+    if (!bewerktId) return;
+    const doel = vind(bewerktId);
+    opmaakInTekst('hiliteColor', kleur || 'transparent');
+    opmaakInTekst('foreColor', kleur ? '#1b1445' : ((doel && doel.kleur) || '#ffffff'));
+  };
+
+  const OBJECTNAMEN = { tekst: 'Tekst', beeld: 'Afbeelding', film: 'Filmpje', vorm: 'Vorm', tabel: 'Tabel', knop: 'Knop', simulatie: 'Live simulatie', timer: 'Timer', grafiek: 'Grafiek' };
+
+  const objectNaam = (voorwerp) => {
+    const basis = OBJECTNAMEN[voorwerp.type] || voorwerp.type;
+    const inhoud = voorwerp.type === 'tekst' ? M.tekstVan(voorwerp.html) : voorwerp.type === 'knop' ? voorwerp.tekst : voorwerp.type === 'grafiek' ? voorwerp.titel : '';
+    return inhoud ? `${basis}: ${inhoud.length > 28 ? `${inhoud.slice(0, 28)}…` : inhoud}` : basis;
   };
 
   const tekstKleur = (kleur) => {
@@ -1495,7 +1617,103 @@ const PresentatieEditor = (() => {
     const uitlijning = heeftTekst ? tekstLijst[0].uitlijn : null;
     const diaIndex = api().staat.dia;
     const aantalDias = gegevensVan().dias.length;
-    const tabs = [['start', 'Start'], ['invoegen', 'Invoegen'], ['rangschikken', 'Rangschikken'], ['show', 'Dia en show']];
+    const enkelType = lijst.length && lijst.every((voorwerp) => voorwerp.type === lijst[0].type) ? lijst[0].type : null;
+    const bijzonder = [];
+    if (enkelType === 'beeld') bijzonder.push(['beeld', 'Afbeeldingsopmaak']);
+    if (enkelType === 'film') bijzonder.push(['beeld', 'Filmopmaak']);
+    if (enkelType === 'vorm' || enkelType === 'knop') bijzonder.push(['vorm', 'Vormopmaak']);
+    if (enkelType === 'grafiek') bijzonder.push(['grafiek', 'Grafiekopmaak']);
+    if (enkelType === 'tabel') bijzonder.push(['tabelontwerp', 'Tabelontwerp'], ['tabelindeling', 'Tabelindeling']);
+    const tabs = [['start', 'Start'], ['invoegen', 'Invoegen'], ['show', 'Dia en show'], ['beeldtab', 'Beeld']];
+    if (![...tabs, ...bijzonder].some(([sleutel]) => sleutel === lintTab)) lintTab = 'start';
+    const enkelVoorwerp = lijst.length === 1 ? lijst[0] : null;
+    const wijzigObj = (sleutel, waarde, opties = {}) => {
+      lijst.forEach((voorwerp) => {
+        if (waarde === undefined || waarde === null) delete voorwerp[sleutel];
+        else voorwerp[sleutel] = waarde;
+        if (opties.ververs !== false) verversObject(voorwerp);
+      });
+      wijzigd();
+      verversMiniatuur();
+      if (opties.lint !== false) bouwLint();
+      bouwPaneel();
+    };
+    const getalL = (label, waarde, bijWijziging, opties = {}) => {
+      const veld = document.createElement('input');
+      veld.type = 'number';
+      if (opties.min !== undefined) veld.min = String(opties.min);
+      if (opties.max !== undefined) veld.max = String(opties.max);
+      veld.step = String(opties.stap || 1);
+      veld.value = waarde === undefined || waarde === null ? '' : String(Math.round(waarde * 10) / 10);
+      veld.disabled = Boolean(opties.uit);
+      veld.setAttribute('aria-label', label);
+      veld.addEventListener('change', () => {
+        const nummer = Number(veld.value);
+        if (veld.value !== '' && Number.isFinite(nummer)) bijWijziging(nummer);
+      });
+      return veldL(label, veld);
+    };
+    const tekstL = (label, waarde, bijWijziging, plaats = '') => {
+      const veld = document.createElement('input');
+      veld.type = 'text';
+      veld.value = waarde || '';
+      veld.placeholder = plaats;
+      veld.setAttribute('aria-label', label);
+      veld.addEventListener('change', () => bijWijziging(veld.value));
+      return veldL(label, veld);
+    };
+    const menuL = (tekst, titel, regelsBouwer, opties = {}) => {
+      const knop = knopL(`${tekst} \u25BE`, titel, () => {
+        const doos = knop.getBoundingClientRect();
+        toonRechtsMenu(doos.left, doos.bottom + 4, regelsBouwer(), titel, true);
+      }, opties);
+      return knop;
+    };
+    const schikMenu = () => menuL('Schikken', 'Volgorde, groeperen en uitlijnen', () => [
+      { tekst: 'Dupliceren', toets: `${MOD}${MAC ? '' : '+'}D`, actie: dupliceer },
+      '-',
+      { tekst: 'Vooraan', actie: () => rangschik('vooraan') },
+      { tekst: 'Naar voren', actie: () => rangschik('voren') },
+      { tekst: 'Naar achteren', actie: () => rangschik('achter') },
+      { tekst: 'Achteraan', actie: () => rangschik('achteraan') },
+      '-',
+      { tekst: 'Groeperen', toets: `${MOD}${MAC ? '' : '+'}G`, uit: lijst.length < 2, actie: groepeer },
+      { tekst: 'Groep losmaken', uit: !lijst.some((voorwerp) => voorwerp.groep), actie: losmaken },
+      '-',
+      { tekst: 'Links uitlijnen', actie: () => uitlijnen('links') },
+      { tekst: 'Horizontaal midden', actie: () => uitlijnen('midden') },
+      { tekst: 'Rechts uitlijnen', actie: () => uitlijnen('rechts') },
+      { tekst: 'Boven uitlijnen', actie: () => uitlijnen('boven') },
+      { tekst: 'Verticaal midden', actie: () => uitlijnen('midden-v') },
+      { tekst: 'Onder uitlijnen', actie: () => uitlijnen('onder') },
+      '-',
+      { tekst: 'Horizontaal verdelen', uit: lijst.length < 3, actie: () => verdeel('h') },
+      { tekst: 'Verticaal verdelen', uit: lijst.length < 3, actie: () => verdeel('v') },
+    ], { uit: !lijst.length });
+    const groepOpmaak = (naam) => groepL(naam,
+      knopL('\u29C9', 'Dupliceer (Ctrl of Cmd + D)', dupliceer, { uit: !lijst.length }),
+      knopL('\u2715', 'Verwijder (Delete)', verwijderGekozen, { uit: !lijst.length, klasse: 'pr-lint-gevaar' }),
+    );
+    const groepGrootte = () => groepL('Grootte',
+      getalL('Breed', enkelVoorwerp && enkelVoorwerp.w, (waarde) => { enkelVoorwerp.w = Math.max(4, waarde); zetBox(enkelVoorwerp); verversObject(enkelVoorwerp); tekenFrames(); wijzigd(); verversMiniatuur(); bouwPaneel(); }, { min: 4, uit: !enkelVoorwerp }),
+      getalL('Hoog', enkelVoorwerp && enkelVoorwerp.h, (waarde) => { enkelVoorwerp.h = Math.max(4, waarde); zetBox(enkelVoorwerp); verversObject(enkelVoorwerp); tekenFrames(); wijzigd(); verversMiniatuur(); bouwPaneel(); }, { min: 4, uit: !enkelVoorwerp }),
+    );
+    const DEKKING = [['1', 'Geen'], ['0.75', 'Een beetje'], ['0.5', 'Half'], ['0.25', 'Veel'], ['0.1', 'Bijna weg']];
+    const SCHADUW = [['geen', 'Geen'], ['zacht', 'Zacht'], ['sterk', 'Sterk']];
+    const groepEffecten = (metDekking) => groepL('Effecten',
+      ...(metDekking ? [selectL('Doorzichtig', String(enkelVoorwerp && enkelVoorwerp.dekking !== undefined ? enkelVoorwerp.dekking : 1), DEKKING, (waarde) => wijzigObj('dekking', waarde === '1' ? undefined : Number(waarde)))] : []),
+      selectL('Schaduw', (enkelVoorwerp && enkelVoorwerp.schaduw) || 'geen', SCHADUW, (waarde) => wijzigObj('schaduw', waarde === 'geen' ? undefined : waarde)),
+    );
+    const groepAnimatie = () => {
+      const animatie = (lijst[0] && lijst[0].animatie) || { soort: 'geen', stap: 0 };
+      const metLijst = enkelVoorwerp && enkelVoorwerp.type === 'tekst' && enkelVoorwerp.opsomming;
+      return groepL('Animatie',
+        selectL('Effect', animatie.soort, M.ANIMATIES, (waarde) => zetAnimatie({ soort: waarde })),
+        ...(animatie.soort !== 'geen' ? [getalL('Bij klik nummer', animatie.stap, (waarde) => zetAnimatie({ stap: waarde }), { min: 1 })] : []),
+        getalL('Weg bij klik', animatie.weg, (waarde) => zetAnimatie({ weg: waarde }), { min: 1, uit: !lijst.length }),
+        ...(metLijst ? [selectL('Tekst', enkelVoorwerp.stapsgewijs ? 'perpunt' : 'samen', [['samen', 'Alles tegelijk'], ['perpunt', 'Per punt']], (waarde) => { stapsgewijsZetten(enkelVoorwerp, waarde === 'perpunt'); bouwLint(); })] : []),
+      );
+    };
     ongedaanKnop = knopL('↶ Ongedaan maken', `Ongedaan maken (${MOD} + Z)`, doeOngedaan, { klasse: 'pr-lint-ongedaan' });
     ongedaanOpnieuwKnop = knopL('↷ Opnieuw', `Opnieuw doen (${MOD} + Y)`, doeOpnieuw, { klasse: 'pr-lint-ongedaan' });
     meldingEl = maak('p', { class: 'pr-ed-status', role: 'status' }, api().aangepast.status || (api().aangepast.admin ? 'Je werkt in het gedeelde concept.' : 'Elke aanpassing wordt vanzelf bewaard in je account.'));
@@ -1503,19 +1721,11 @@ const PresentatieEditor = (() => {
 
     const panelen = {
       start: () => [
-        groepL('Klembord',
-          knopL('Plakken', `Plakken (${MOD} + V)`, () => (focusPlek === 'dia' ? plakDias() : plakKlem())),
-          knopL('Knippen', `Knippen (${MOD} + X)`, () => (focusPlek === 'dia' ? kopieerDias(true) : kopieerObjecten(true))),
-          knopL('Kopiëren', `Kopiëren (${MOD} + C)`, () => (focusPlek === 'dia' ? kopieerDias(false) : kopieerObjecten(false))),
-          knopL('🖌 Opmaak', `Opmaak kopiëren (${MOD} + Shift + C), klik daarna op een ander object`, () => (kwast ? stopKwast() || bouwLint() : kopieerOpmaak()), { aan: Boolean(kwast), uit: !enkel() }),
-        ),
         groepL('Dia’s',
-          selectL('Indeling', indeling, INDELINGEN, (waarde) => { indeling = waarde; }),
           knopL('+ Nieuwe dia', 'Nieuwe dia na deze', diaToevoegen, { klasse: 'pr-lint-hoofd' }),
-          knopL('⧉', 'Kopieer deze dia', diaKopieren),
-          knopL('↑', 'Dia naar boven', () => verplaatsDia(diaIndex, -1), { uit: diaIndex === 0 }),
-          knopL('↓', 'Dia naar beneden', () => verplaatsDia(diaIndex, 1), { uit: diaIndex === aantalDias - 1 }),
-          knopL('✕', 'Verwijder deze dia', verwijderDia, { klasse: 'pr-lint-gevaar' }),
+          menuL('Indeling', 'Kies een indeling voor een nieuwe dia', () => INDELINGEN.map(([sleutel, naam]) => ({ tekst: naam, actie: () => { indeling = sleutel; diaToevoegen(); bouwLint(); } }))),
+          knopL('\u29C9', 'Kopieer deze dia', diaKopieren),
+          knopL('\u2715', 'Verwijder deze dia', verwijderDia, { klasse: 'pr-lint-gevaar' }),
         ),
         groepL('Tekst',
           selectL('Lettertype', eerste && eerste.font ? eerste.font : 'site', Object.entries(M.LETTERTYPEN).map(([sleutel, [naam]]) => [sleutel, naam]), (waarde) => {
@@ -1523,19 +1733,36 @@ const PresentatieEditor = (() => {
             herstelFocus();
           }),
           veldL('Grootte', grootteVeld(eerste)),
-          knopL('A−', 'Kleiner', () => zetEigenschap('grootte', Math.max(8, Math.round(((eerste && eerste.grootte) || 56) * 0.9)), TEKSTTYPES), { uit: !eerste }),
+          knopL('A\u2212', 'Kleiner', () => zetEigenschap('grootte', Math.max(8, Math.round(((eerste && eerste.grootte) || 56) * 0.9)), TEKSTTYPES), { uit: !eerste }),
           knopL('A+', 'Groter', () => zetEigenschap('grootte', Math.min(400, Math.round(((eerste && eerste.grootte) || 56) * 1.1)), TEKSTTYPES), { uit: !eerste }),
           knopL('B', 'Vet', () => opmaakKnop('bold'), { aan: alleVet, uit: !heeftTekst, klasse: 'pr-lint-vet' }),
           knopL('I', 'Cursief', () => opmaakKnop('italic'), { uit: !heeftTekst, klasse: 'pr-lint-schuin' }),
           knopL('U', 'Onderstreept', () => opmaakKnop('underline'), { uit: !heeftTekst, klasse: 'pr-lint-streep' }),
-          knopL('• Lijst', 'Opsommingstekens aan of uit', wisselOpsomming, { aan: alleOpsomming, uit: !heeftTekst }),
-          knopL('⇥', 'Punt laten inspringen (Tab in een lijst)', () => opmaakInTekst('indent') && leesTekst(), { uit: !bewerktId }),
-          knopL('⇤', 'Punt terugzetten (Shift + Tab in een lijst)', () => opmaakInTekst('outdent') && leesTekst(), { uit: !bewerktId }),
-          knopL('⯇', 'Links uitlijnen (Ctrl of Cmd + L)', () => zetEigenschap('uitlijn', 'links', ['tekst']), { aan: uitlijning === 'links', uit: !heeftTekst }),
-          knopL('≡', 'Midden uitlijnen', () => zetEigenschap('uitlijn', 'midden', ['tekst']), { aan: uitlijning === 'midden', uit: !heeftTekst }),
-          knopL('⯈', 'Rechts uitlijnen', () => zetEigenschap('uitlijn', 'rechts', ['tekst']), { aan: uitlijning === 'rechts', uit: !heeftTekst }),
+          kleurMenu('Tekstkleur', eerste ? eerste.kleur : '', tekstKleur),
+          menuL('\u22EF', 'Meer tekstopmaak: hoger of lager zetten, markeren, hoofdletters en regelafstand', () => [
+            { tekst: 'Hoger zetten (x²)', uit: !bewerktId, actie: () => opmaakInTekst('superscript') },
+            { tekst: 'Lager zetten (x₂)', uit: !bewerktId, actie: () => opmaakInTekst('subscript') },
+            '-',
+            ...MARKERINGEN.map(([naam, kleur]) => ({ tekst: `Markeren: ${naam}`, uit: !bewerktId, actie: () => markeer(kleur) })),
+            { tekst: 'Markering wissen', uit: !bewerktId, actie: () => markeer('') },
+            '-',
+            { tekst: 'Gewone hoofdletters', uit: !heeftTekst, actie: () => zetEigenschap('hoofdletters', 'geen', ['tekst']) },
+            { tekst: 'HOOFDLETTERS', uit: !heeftTekst, actie: () => zetEigenschap('hoofdletters', 'hoofd', ['tekst']) },
+            { tekst: 'kleine letters', uit: !heeftTekst, actie: () => zetEigenschap('hoofdletters', 'klein', ['tekst']) },
+            '-',
+            ...[['1', 'Regelafstand: dicht'], ['1.25', 'Regelafstand: normaal'], ['1.5', 'Regelafstand: ruim'], ['2', 'Regelafstand: heel ruim']].map(([waarde, naam]) => ({ tekst: naam, uit: !heeftTekst, actie: () => zetEigenschap('regelafstand', Number(waarde), ['tekst']) })),
+          ], { uit: !heeftTekst }),
+          knopL('\uD83D\uDD8C', `Opmaak kopiëren (${MOD} + Shift + C), klik daarna op een ander object`, () => (kwast ? stopKwast() || bouwLint() : kopieerOpmaak()), { aan: Boolean(kwast), uit: !enkel() }),
         ),
-        groepL('Tekstkleur', kleuren('Tekstkleur', eerste ? eerste.kleur : '', tekstKleur)),
+        groepL('Alinea',
+          knopL('\u2022', 'Opsommingstekens aan of uit', wisselOpsomming, { aan: alleOpsomming, uit: !heeftTekst }),
+          knopL('\u21E5', 'Punt laten inspringen (Tab in een lijst)', () => opmaakInTekst('indent') && leesTekst(), { uit: !bewerktId }),
+          knopL('\u21E4', 'Punt terugzetten (Shift + Tab in een lijst)', () => opmaakInTekst('outdent') && leesTekst(), { uit: !bewerktId }),
+          knopL('\u2BC7', 'Links uitlijnen (Ctrl of Cmd + L)', () => zetEigenschap('uitlijn', 'links', ['tekst']), { aan: uitlijning === 'links', uit: !heeftTekst }),
+          knopL('\u2261', 'Midden uitlijnen', () => zetEigenschap('uitlijn', 'midden', ['tekst']), { aan: uitlijning === 'midden', uit: !heeftTekst }),
+          knopL('\u2BC8', 'Rechts uitlijnen', () => zetEigenschap('uitlijn', 'rechts', ['tekst']), { aan: uitlijning === 'rechts', uit: !heeftTekst }),
+        ),
+        groepL('Object', schikMenu(), knopL('\u2715', 'Verwijder object (Delete)', verwijderGekozen, { uit: !lijst.length, klasse: 'pr-lint-gevaar' })),
       ],
       invoegen: () => [
         groepL('Tekst en beeld',
@@ -1544,51 +1771,30 @@ const PresentatieEditor = (() => {
           knopL('Filmpje', 'Filmpje (mp4) toevoegen of uploaden', () => voegMediaToe('film')),
         ),
         groepL('Vormen',
-          knopL('▭', 'Rechthoek', () => voegVormToe('rechthoek')),
-          knopL('◯', 'Cirkel', () => voegVormToe('cirkel')),
-          knopL('➔', 'Pijl', () => voegVormToe('pijl')),
-          knopL('╱', 'Lijn', () => voegVormToe('lijn')),
+          knopL('\u25AD', 'Rechthoek', () => voegVormToe('rechthoek')),
+          knopL('\u25EF', 'Cirkel', () => voegVormToe('cirkel')),
+          knopL('\u2794', 'Pijl', () => voegVormToe('pijl')),
+          knopL('\u2571', 'Lijn', () => voegVormToe('lijn')),
         ),
         groepL('Meer',
-          knopL('▦ Tabel', 'Tabel toevoegen', voegTabelToe),
+          knopL('\u25A6 Tabel', 'Tabel toevoegen', voegTabelToe),
+          knopL('\uD83D\uDCCA Grafiek', 'Grafiek toevoegen', voegGrafiekToe),
+          menuL('Koppeling', 'Webadres koppelen aan geselecteerde woorden in een tekst', () => [
+            { tekst: 'Koppeling toevoegen…', uit: !bewerktId, actie: voegKoppelingToe },
+            { tekst: 'Koppeling verwijderen', uit: !bewerktId, actie: () => opmaakInTekst('unlink') },
+          ]),
           knopL('Link of knop', 'Knop met link toevoegen', voegKnopToe),
+          knopL('\u23F1 Timer', 'Timer van de aflevering op deze dia zetten', voegTimerToe),
         ),
-        groepL('Speciaal',
-          knopL('⏱ Timer', 'Timer van de aflevering op deze dia zetten', voegTimerToe),
-          selectL('Simulatie', nieuweSimulatie, SIMULATIES, (waarde) => { nieuweSimulatie = waarde; }),
+        groepL('Kop- en voettekst',
+          tekstL('Koptekst', gegevensVan().kop, (waarde) => zetKopVoet('kop', waarde), 'Bovenaan elke dia'),
+          tekstL('Voettekst', gegevensVan().voet, (waarde) => zetKopVoet('voet', waarde), 'Onderaan elke dia'),
+          vink('Dianummer', gegevensVan().dianummer, (aan) => zetKopVoet('dianummer', aan)),
+          vink('Niet op eerste dia', gegevensVan().kopvoetNietEerste, (aan) => zetKopVoet('kopvoetNietEerste', aan)),
+        ),
+        groepL('Simulatie',
+          selectL('Kies', nieuweSimulatie, SIMULATIES, (waarde) => { nieuweSimulatie = waarde; }),
           knopL('+ Live simulatie', 'Live simulatie toevoegen', voegSimulatieToe),
-        ),
-      ],
-      rangschikken: () => [
-        groepL('Volgorde',
-          knopL('Vooraan', 'Helemaal naar voren', () => rangschik('vooraan'), { uit: !lijst.length }),
-          knopL('Naar voren', 'Een stap naar voren', () => rangschik('voren'), { uit: !lijst.length }),
-          knopL('Naar achteren', 'Een stap naar achteren', () => rangschik('achter'), { uit: !lijst.length }),
-          knopL('Achteraan', 'Helemaal naar achteren', () => rangschik('achteraan'), { uit: !lijst.length }),
-        ),
-        groepL('Groeperen',
-          knopL('Groeperen', 'Geselecteerde objecten groeperen (Ctrl of Cmd + G)', groepeer, { uit: lijst.length < 2 }),
-          knopL('Losmaken', 'Groep losmaken', losmaken, { uit: !lijst.some((voorwerp) => voorwerp.groep) }),
-        ),
-        groepL('Uitlijnen',
-          knopL('⇤', 'Links', () => uitlijnen('links'), { uit: !lijst.length }),
-          knopL('↔', 'Horizontaal midden', () => uitlijnen('midden'), { uit: !lijst.length }),
-          knopL('⇥', 'Rechts', () => uitlijnen('rechts'), { uit: !lijst.length }),
-          knopL('⤒', 'Boven', () => uitlijnen('boven'), { uit: !lijst.length }),
-          knopL('↕', 'Verticaal midden', () => uitlijnen('midden-v'), { uit: !lijst.length }),
-          knopL('⤓', 'Onder', () => uitlijnen('onder'), { uit: !lijst.length }),
-          knopL('⇹', 'Horizontaal gelijkmatig verdelen (minstens 3 objecten)', () => verdeel('h'), { uit: lijst.length < 3 }),
-          knopL('⇳', 'Verticaal gelijkmatig verdelen (minstens 3 objecten)', () => verdeel('v'), { uit: lijst.length < 3 }),
-        ),
-        groepL('Hulplijnen',
-          vink('Slimme hulplijnen', hulplijnen, (aan) => {
-            hulplijnen = aan;
-            bewaarVoorkeur('presentatie-hulplijnen', aan ? 'aan' : 'uit');
-          }, 'Slepen klikt vast op het midden, de randen en andere objecten.'),
-        ),
-        groepL('Object',
-          knopL('⧉ Dupliceer', 'Dupliceer (Ctrl of Cmd + D)', dupliceer, { uit: !lijst.length }),
-          knopL('✕ Verwijder', 'Verwijder (Delete)', verwijderGekozen, { uit: !lijst.length, klasse: 'pr-lint-gevaar' }),
         ),
       ],
       show: () => [
@@ -1599,9 +1805,7 @@ const PresentatieEditor = (() => {
             bouwPaneel();
           }),
         ),
-        groepL('Animatie',
-          selectL('Effect voor het gekozen object', lijst.length && lijst[0].animatie ? lijst[0].animatie.soort : 'geen', M.ANIMATIES, (waarde) => zetAnimatie({ soort: waarde })),
-        ),
+        groepAnimatie(),
         groepL('Dia',
           vink('Overslaan tijdens presenteren', dia().verborgen, (aan) => {
             if (aan) dia().verborgen = true;
@@ -1612,18 +1816,205 @@ const PresentatieEditor = (() => {
           }),
         ),
         groepL('Presenteren',
-          knopL('▶ Vanaf begin', 'Presenteren vanaf de eerste dia', () => api().presenteer(false), { klasse: 'pr-lint-hoofd' }),
-          knopL('▶ Vanaf deze dia', 'Presenteren vanaf de huidige dia', () => api().presenteer(true), { klasse: 'pr-lint-hoofd' }),
+          knopL('\u25B6 Vanaf begin', 'Presenteren vanaf de eerste dia', () => api().presenteer(false), { klasse: 'pr-lint-hoofd' }),
+          knopL('\u25B6 Vanaf deze dia', 'Presenteren vanaf de huidige dia', () => api().presenteer(true), { klasse: 'pr-lint-hoofd' }),
         ),
       ],
+      beeldtab: () => [
+        groepL('Hulplijnen',
+          vink('Slimme hulplijnen', hulplijnen, (aan) => {
+            hulplijnen = aan;
+            bewaarVoorkeur('presentatie-hulplijnen', aan ? 'aan' : 'uit');
+          }, 'Slepen klikt vast op het midden, de randen en andere objecten.'),
+        ),
+        groepL('Lagen',
+          menuL('Selectiedeelvenster', 'Alle onderdelen van deze dia, bovenste eerst: klik om te kiezen', () => [...dia().objecten].reverse().map((voorwerp) => ({ tekst: `${gekozen.includes(voorwerp.id) ? '\u2713 ' : ''}${objectNaam(voorwerp)}`, actie: () => kies([voorwerp.id]) })), { uit: !dia().objecten.length }),
+        ),
+        groepL('Zoomen',
+          selectL('Dia in beeld', String(Math.round(zoom * 100)), [['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100% (passend)'], ['150', '150%'], ['200', '200%'], ['300', '300%']], (waarde) => zoomZet(Number(waarde) / 100)),
+        ),
+      ],
+      beeld: () => {
+        const voorwerp = enkelVoorwerp;
+        const snij = { l: 0, t: 0, r: 0, b: 0, ...((voorwerp && voorwerp.snij) || {}) };
+        const procent = (sleutel) => Math.round(snij[sleutel] * 100);
+        const isBeeld = enkelType === 'beeld';
+        return [
+          groepL('Aanpassen',
+            knopL(enkelType === 'film' ? 'Ander filmpje' : 'Ander beeld', 'Kies een ander bestand', () => wisselMedia(voorwerp), { uit: !voorwerp }),
+            knopL('Kader passend', 'Kader aanpassen aan het beeld', () => kaderAanpassen(voorwerp), { uit: !voorwerp }),
+            selectL('Weergave', voorwerp && voorwerp.passen === 'vullen' ? 'vullen' : 'passen', [['passen', 'Hele beeld'], ['vullen', 'Vak vullen']], (waarde) => wijzigObj('passen', waarde)),
+          ),
+          ...(isBeeld ? [groepL('Bijsnijden',
+            getalL('Links', voorwerp ? procent('l') : 0, (waarde) => zetSnij(voorwerp, 'l', waarde), { min: 0, max: 80, uit: !voorwerp }),
+            getalL('Rechts', voorwerp ? procent('r') : 0, (waarde) => zetSnij(voorwerp, 'r', waarde), { min: 0, max: 80, uit: !voorwerp }),
+            getalL('Boven', voorwerp ? procent('t') : 0, (waarde) => zetSnij(voorwerp, 't', waarde), { min: 0, max: 80, uit: !voorwerp }),
+            getalL('Onder', voorwerp ? procent('b') : 0, (waarde) => zetSnij(voorwerp, 'b', waarde), { min: 0, max: 80, uit: !voorwerp }),
+            knopL('\u21BA', 'Bijsnijden ongedaan maken', () => ['l', 't', 'r', 'b'].forEach((sleutel) => zetSnij(voorwerp, sleutel, 0)), { uit: !(voorwerp && voorwerp.snij) }),
+          ), groepL('Stijl',
+            selectL('Vorm', (voorwerp && voorwerp.masker) || 'geen', [['geen', 'Rechthoek'], ['afgerond', 'Afgerond'], ['rond', 'Rond of ovaal']], (waarde) => wijzigObj('masker', waarde === 'geen' ? undefined : waarde)),
+            kleurMenu('Randkleur', voorwerp ? voorwerp.rand : '', (waarde) => { if (voorwerp && !voorwerp.randdikte) voorwerp.randdikte = 8; wijzigObj('rand', waarde); }),
+            getalL('Randdikte', voorwerp && (voorwerp.randdikte || 0), (waarde) => wijzigObj('randdikte', Math.max(0, waarde)), { min: 0, uit: !voorwerp }),
+          )] : []),
+          groepEffecten(true),
+          ...(voorwerp && enkelType === 'film' ? [groepL('Film', vink('Toon afspeelknoppen', voorwerp.bediening, (aan) => wijzigObj('bediening', aan)))] : []),
+          groepL('Toegankelijk', tekstL('Beschrijving (alt-tekst)', voorwerp && voorwerp.alt, (waarde) => wijzigObj('alt', waarde || undefined, { ververs: false }), 'Voor screenreaders')),
+          groepGrootte(),
+          groepL('Schikken', schikMenu()),
+          groepOpmaak('Object'),
+        ];
+      },
+      grafiek: () => {
+        const voorwerp = enkelVoorwerp;
+        return [
+          groepL('Grafiek',
+            selectL('Soort', (voorwerp && voorwerp.soort) || 'staaf', M.GRAFIEKSOORTEN, (waarde) => wijzigObj('soort', waarde)),
+            tekstL('Titel', voorwerp && voorwerp.titel, (waarde) => wijzigObj('titel', waarde), 'Titel'),
+            knopL('Gegevens…', 'Namen en getallen van de grafiek aanpassen', () => grafiekGegevens(voorwerp), { uit: !voorwerp, klasse: 'pr-lint-hoofd' }),
+          ),
+          groepL('Tekst',
+            getalL('Lettergrootte', voorwerp && voorwerp.grootte, (waarde) => wijzigObj('grootte', Math.max(10, waarde)), { min: 10, uit: !voorwerp }),
+            kleurMenu('Tekstkleur', voorwerp ? voorwerp.kleur : '', (waarde) => wijzigObj('kleur', waarde)),
+          ),
+          groepEffecten(true),
+          groepGrootte(),
+          groepL('Schikken', schikMenu()),
+          groepOpmaak('Object'),
+        ];
+      },
+      vorm: () => {
+        const voorwerp = enkelVoorwerp;
+        const isLijn = voorwerp && voorwerp.type === 'vorm' && voorwerp.vorm === 'lijn';
+        if (voorwerp && voorwerp.type === 'knop') {
+          return [
+            groepL('Knop',
+              tekstL('Tekst op de knop', voorwerp.tekst, (waarde) => wijzigObj('tekst', waarde)),
+              tekstL('Link', voorwerp.href, (waarde) => wijzigObj('href', waarde, { ververs: false }), 'https://…'),
+              kleurMenu('Kleur van de knop', voorwerp.vulling, (waarde) => wijzigObj('vulling', waarde)),
+              getalL('Lettergrootte', voorwerp.grootte, (waarde) => wijzigObj('grootte', Math.max(8, waarde)), { min: 8 }),
+            ),
+            groepEffecten(false),
+            groepGrootte(),
+            groepL('Schikken', schikMenu()),
+            groepOpmaak('Object'),
+          ];
+        }
+        return [
+          groepL('Vormstijl',
+            kleurMenu(isLijn ? 'Kleur van de lijn' : 'Vulling', voorwerp ? voorwerp.vulling : '', (waarde) => wijzigObj('vulling', waarde)),
+            ...(isLijn ? [getalL('Dikte', voorwerp && (voorwerp.randdikte || 10), (waarde) => wijzigObj('randdikte', Math.max(2, waarde)), { min: 2 })] : [
+              kleurMenu('Omtrek', voorwerp ? voorwerp.rand : '', (waarde) => { if (voorwerp && !voorwerp.randdikte) voorwerp.randdikte = 6; wijzigObj('rand', waarde); }),
+              getalL('Omtrekdikte', voorwerp && (voorwerp.randdikte || 0), (waarde) => wijzigObj('randdikte', Math.max(0, waarde)), { min: 0 }),
+            ]),
+            ...(voorwerp && voorwerp.vorm === 'rechthoek' ? [getalL('Afronding', voorwerp.afronding || 0, (waarde) => wijzigObj('afronding', Math.max(0, waarde)), { min: 0 })] : []),
+          ),
+          groepEffecten(true),
+          groepGrootte(),
+          groepL('Schikken', schikMenu()),
+          groepOpmaak('Object'),
+        ];
+      },
+      tabelontwerp: () => {
+        const voorwerp = enkelVoorwerp;
+        return [
+          groepL('Opties',
+            vink('Kop', voorwerp && voorwerp.kop, (aan) => wijzigObj('kop', aan)),
+            vink('Gestreepte rijen', voorwerp && voorwerp.strepen, (aan) => wijzigObj('strepen', aan || undefined)),
+            vink('Eerste kolom vet', voorwerp && voorwerp.eersteKolom, (aan) => wijzigObj('eersteKolom', aan || undefined)),
+          ),
+          groepL('Tabelstijl',
+            selectL('Stijl', (voorwerp && voorwerp.stijl) || 'standaard', [['standaard', 'Lijnen rondom'], ['horizontaal', 'Alleen horizontaal'], ['zonder', 'Zonder lijnen'], ['vlakken', 'Blokken']], (waarde) => wijzigObj('stijl', waarde === 'standaard' ? undefined : waarde)),
+          ),
+          groepL('Tekst',
+            getalL('Lettergrootte', voorwerp && voorwerp.grootte, (waarde) => wijzigObj('grootte', Math.max(8, waarde)), { min: 8, uit: !voorwerp }),
+            kleurMenu('Kleur van de lijnen', voorwerp ? voorwerp.lijnkleur : '', (waarde) => wijzigObj('lijnkleur', waarde)),
+            kleurMenu('Tekstkleur', voorwerp ? voorwerp.kleur : '', tekstKleur),
+            selectL('Lettertype', (voorwerp && voorwerp.font) || 'site', Object.entries(M.LETTERTYPEN).map(([sleutel, [naam]]) => [sleutel, naam]), (waarde) => zetEigenschap('font', waarde, ['tekst', 'tabel'])),
+          ),
+          groepEffecten(true),
+        ];
+      },
+      tabelindeling: () => {
+        const voorwerp = enkelVoorwerp;
+        const ontwerp = M.TABEL;
+        const plek = voorwerp ? celVan(voorwerp) : { rij: 0, kolom: 0 };
+        const eigen = voorwerp ? ontwerp.cel(voorwerp, plek.rij, plek.kolom) : {};
+        const past = () => {
+          const knoop = knoopVan(voorwerp.id);
+          const tabel = knoop && knoop.querySelector('.pr-tabel');
+          if (tabel && Math.ceil(tabel.offsetHeight) > voorwerp.h) {
+            voorwerp.h = Math.ceil(tabel.offsetHeight);
+            zetBox(voorwerp);
+            tekenFrames();
+          }
+        };
+        const klaar = () => {
+          verversObject(voorwerp);
+          past();
+          wijzigd();
+          verversMiniatuur();
+          bouwLint();
+          bouwPaneel();
+        };
+        const doe = (actie) => () => {
+          if (actie() === false) {
+            meld('Dat kan hier niet. Een andere samengevoegde cel zit in de weg.', true);
+            return;
+          }
+          klaar();
+        };
+        const zetCelEigen = (sleutel, waarde) => {
+          ontwerp.zetCel(voorwerp, plek.rij, plek.kolom, sleutel, waarde);
+          klaar();
+        };
+        const onthoud = (rij, kolom) => { actieveCel = { id: voorwerp.id, rij, kolom }; };
+        const gedeeld = (sleutel, waarde) => eigen[sleutel] === waarde;
+        const omvang = () => {
+          const deel = ontwerp.deelOp(voorwerp, plek.rij, plek.kolom);
+          return { b: deel ? deel.b : 1, h: deel ? deel.h : 1 };
+        };
+        return [
+          groepL('Invoegen',
+            menuL('Invoegen', 'Rij of kolom invoegen bij de gekozen cel', () => [
+              { tekst: 'Rij erboven', actie: doe(() => { ontwerp.voegRij(voorwerp, plek.rij); onthoud(plek.rij + 1, plek.kolom); }) },
+              { tekst: 'Rij eronder', actie: doe(() => { ontwerp.voegRij(voorwerp, plek.rij + omvang().h); }) },
+              { tekst: 'Kolom links', actie: doe(() => { ontwerp.voegKolom(voorwerp, plek.kolom); onthoud(plek.rij, plek.kolom + 1); }) },
+              { tekst: 'Kolom rechts', actie: doe(() => { ontwerp.voegKolom(voorwerp, plek.kolom + omvang().b); }) },
+            ], { uit: !voorwerp }),
+            menuL('Verwijderen', 'Rij of kolom van de gekozen cel verwijderen', () => [
+              { tekst: 'Deze rij', uit: voorwerp.rijen.length < 2, actie: doe(() => ontwerp.verwijderRij(voorwerp, plek.rij)) },
+              { tekst: 'Deze kolom', uit: voorwerp.rijen[0].length < 2, actie: doe(() => ontwerp.verwijderKolom(voorwerp, plek.kolom)) },
+            ], { uit: !voorwerp }),
+          ),
+          groepL('Cellen',
+            menuL('Samenvoegen', 'Cellen samenvoegen of splitsen', () => [
+              { tekst: 'Samenvoegen met cel rechts', actie: doe(() => ontwerp.samenvoegen(voorwerp, plek.rij, plek.kolom, 'rechts')) },
+              { tekst: 'Samenvoegen met cel eronder', actie: doe(() => ontwerp.samenvoegen(voorwerp, plek.rij, plek.kolom, 'onder')) },
+              '-',
+              { tekst: 'Cel splitsen', uit: !ontwerp.deelOp(voorwerp, plek.rij, plek.kolom), actie: doe(() => ontwerp.splitsen(voorwerp, plek.rij, plek.kolom)) },
+            ], { uit: !voorwerp }),
+            kleurMenu('Celkleur', eigen.vul || '', (waarde) => zetCelEigen('vul', waarde)),
+            knopL('Geen', 'Celkleur wissen', () => zetCelEigen('vul', ''), { uit: !voorwerp || !eigen.vul }),
+          ),
+          groepL('Tekst in cel',
+            knopL('Links', 'Tekst links', () => zetCelEigen('uitl', ''), { aan: voorwerp && (!eigen.uitl || eigen.uitl === 'links'), uit: !voorwerp }),
+            knopL('Midden', 'Tekst horizontaal midden', () => zetCelEigen('uitl', 'midden'), { aan: voorwerp && gedeeld('uitl', 'midden'), uit: !voorwerp }),
+            knopL('Rechts', 'Tekst rechts', () => zetCelEigen('uitl', 'rechts'), { aan: voorwerp && gedeeld('uitl', 'rechts'), uit: !voorwerp }),
+            selectL('Hoogte', eigen.vert || 'boven', [['boven', 'Boven'], ['midden', 'Midden'], ['onder', 'Onder']], (waarde) => zetCelEigen('vert', waarde === 'boven' ? '' : waarde)),
+          ),
+          groepGrootte(),
+          groepL('Schikken', schikMenu()),
+          groepOpmaak('Object'),
+        ];
+      },
     };
 
     lintEl.replaceChildren(
       maak(
         'div',
         { class: 'pr-lint-tabs', role: 'tablist' },
-        ...tabs.map(([sleutel, naam]) => maak('button', {
-          class: `pr-lint-tab${lintTab === sleutel ? ' pr-lint-tab-aan' : ''}`,
+        ...[...tabs, ...bijzonder.map(([sleutel, naam]) => [sleutel, naam, true])].map(([sleutel, naam, extra]) => maak('button', {
+          class: `pr-lint-tab${lintTab === sleutel ? ' pr-lint-tab-aan' : ''}${extra ? ' pr-lint-tab-extra' : ''}`,
           type: 'button',
           role: 'tab',
           'aria-selected': String(lintTab === sleutel),
@@ -1643,34 +2034,18 @@ const PresentatieEditor = (() => {
       ),
       maak('div', { class: 'pr-lint-inhoud' }, ...panelen[lintTab]()),
     );
+    markeerCel();
   };
 
   const vulMiniaturen = () => {
     if (!miniEl) return;
     const aflevering = gegevensVan();
     let sleepVan = null;
-    let invoegPlek = null;
-    const lijst = maak('ol', { class: 'pr-ed-minilijst' });
-    const wisInvoeg = () => {
-      invoegPlek = null;
-      lijst.querySelectorAll('.pr-ed-invoeg-voor, .pr-ed-invoeg-na').forEach((item) => item.classList.remove('pr-ed-invoeg-voor', 'pr-ed-invoeg-na'));
-    };
-    const zetInvoeg = (plek) => {
-      if (plek === invoegPlek) return;
-      wisInvoeg();
-      if (plek === null || plek === sleepVan || plek === sleepVan + 1) return;
-      invoegPlek = plek;
-      const items = lijst.children;
-      if (plek < items.length) items[plek].classList.add('pr-ed-invoeg-voor');
-      else items[items.length - 1].classList.add('pr-ed-invoeg-na');
-    };
-    const eindeSleep = () => {
-      sleepVan = null;
-      wisInvoeg();
-      lijst.querySelectorAll('.pr-ed-mini-sleept').forEach((knop) => knop.classList.remove('pr-ed-mini-sleept'));
-    };
-    lijst.append(
-      ...aflevering.dias.map((item, positie) => {
+    miniEl.replaceChildren(
+      maak(
+        'ol',
+        { class: 'pr-ed-minilijst' },
+        ...aflevering.dias.map((item, positie) => {
           const vak = maak('span', { class: 'pr-ed-mini-vlak', 'data-positie': String(positie) }, PresentatieStage.miniatuur(item, aflevering, api().bron));
           const knop = maak(
             'button',
@@ -1702,42 +2077,25 @@ const PresentatieEditor = (() => {
                 sleepVan = positie;
                 gebeurtenis.dataTransfer.effectAllowed = 'move';
                 gebeurtenis.dataTransfer.setData('text/plain', String(positie));
-                const dit = gebeurtenis.currentTarget;
-                requestAnimationFrame(() => dit.classList.add('pr-ed-mini-sleept'));
               },
-              ondragend: eindeSleep,
-              ondragover: (gebeurtenis) => {
-                if (sleepVan === null) return;
-                gebeurtenis.preventDefault();
-                gebeurtenis.dataTransfer.dropEffect = 'move';
-                const vak = gebeurtenis.currentTarget.getBoundingClientRect();
-                const waagrecht = getComputedStyle(lijst).flexDirection === 'row';
-                const eerste = waagrecht ? gebeurtenis.clientX < vak.left + vak.width / 2 : gebeurtenis.clientY < vak.top + vak.height / 2;
-                zetInvoeg(eerste ? positie : positie + 1);
-              },
+              ondragover: (gebeurtenis) => gebeurtenis.preventDefault(),
               ondrop: (gebeurtenis) => {
                 gebeurtenis.preventDefault();
-                const plek = invoegPlek;
-                const van = sleepVan;
-                eindeSleep();
-                if (van === null || plek === null) return;
-                const doel = plek > van ? plek - 1 : plek;
-                const [verplaatst] = aflevering.dias.splice(van, 1);
-                aflevering.dias.splice(doel, 0, verplaatst);
+                if (sleepVan === null || sleepVan === positie) return;
+                const [verplaatst] = aflevering.dias.splice(sleepVan, 1);
+                aflevering.dias.splice(positie, 0, verplaatst);
+                sleepVan = null;
                 api().bewaar(true);
-                api().ga(doel);
+                api().ga(positie);
               },
             },
             maak('span', { class: 'pr-ed-mini-nr' }, String(positie + 1)),
             vak,
           );
           return maak('li', {}, knop);
-      }),
+        }),
+      ),
     );
-    miniEl.replaceChildren(lijst);
-    lijst.addEventListener('dragleave', (gebeurtenis) => {
-      if (!lijst.contains(gebeurtenis.relatedTarget)) wisInvoeg();
-    });
     PresentatieStage.pas(miniEl);
   };
 
@@ -1979,6 +2337,15 @@ const PresentatieEditor = (() => {
         getal('Lettergrootte', voorwerp.grootte, (waarde) => wijzig('grootte', Math.max(8, waarde)), { min: 8, stap: 1 }),
       ];
     }
+    if (voorwerp.type === 'grafiek') {
+      return [
+        keuze('Soort grafiek', voorwerp.soort || 'staaf', M.GRAFIEKSOORTEN, (waarde) => wijzig('soort', waarde)),
+        invoer('Titel', voorwerp.titel, (waarde) => wijzig('titel', waarde)),
+        maak('div', { class: 'pr-editor-knoppen' }, maak('button', { class: 'pr-knop pr-knop-klein', type: 'button', onclick: () => grafiekGegevens(voorwerp) }, 'Gegevens aanpassen…')),
+        getal('Lettergrootte', voorwerp.grootte, (waarde) => wijzig('grootte', Math.max(10, waarde)), { min: 10, stap: 1 }),
+        kleurGroep('Tekstkleur', voorwerp.kleur, wijzigKleur('kleur')),
+      ];
+    }
     if (voorwerp.type === 'simulatie') {
       return [
         keuze('Welke simulatie?', voorwerp.pad, SIMULATIES, (waarde) => wijzig('pad', waarde, false)),
@@ -1997,7 +2364,7 @@ const PresentatieEditor = (() => {
     const tabs = [['object', 'Object'], ['dia', 'Dia'], ['aflevering', 'Aflevering'], ['versie', 'Versie']];
     const oudeScroll = paneelEl.querySelector('.pr-editor-scroll');
     const scrollPositie = oudeScroll ? oudeScroll.scrollTop : 0;
-    const NAMEN = { tekst: 'Tekstvak', beeld: 'Afbeelding', film: 'Filmpje', vorm: 'Vorm', tabel: 'Tabel', knop: 'Knop', simulatie: 'Live simulatie', timer: 'Timer' };
+    const NAMEN = { tekst: 'Tekstvak', beeld: 'Afbeelding', film: 'Filmpje', vorm: 'Vorm', tabel: 'Tabel', knop: 'Knop', simulatie: 'Live simulatie', timer: 'Timer', grafiek: 'Grafiek' };
 
     const inhoud = {
       object: () => {
@@ -2097,7 +2464,255 @@ const PresentatieEditor = (() => {
     return { lint: lintEl, miniaturen: miniEl, paneel: paneelEl };
   };
 
+  let rechtsMenuEl = null;
+
+  const sluitRechtsMenu = () => {
+    if (rechtsMenuEl) rechtsMenuEl.remove();
+    rechtsMenuEl = null;
+  };
+
+  const toonRechtsMenu = (x, y, regels, naam, behoudFocus = false) => {
+    sluitRechtsMenu();
+    const menu = maak('div', { class: 'pr-kaartmenu pr-rechtsmenu', role: 'menu', 'aria-label': naam });
+    regels.forEach((regel) => {
+      if (regel === '-') {
+        menu.append(maak('div', { class: 'pr-menu-streep', role: 'separator' }));
+        return;
+      }
+      const knop = maak(
+        'button',
+        { class: `pr-kaartmenu-item pr-rechtsmenu-item${regel.gevaar ? ' pr-kaartmenu-gevaar' : ''}`, type: 'button', role: 'menuitem', ...(regel.uit ? { disabled: '' } : {}) },
+        maak('span', {}, regel.tekst),
+        ...(regel.toets ? [maak('span', { class: 'pr-menu-toets' }, regel.toets)] : []),
+      );
+      if (behoudFocus) knop.addEventListener('mousedown', (gebeurtenis) => gebeurtenis.preventDefault());
+      knop.addEventListener('click', () => {
+        sluitRechtsMenu();
+        regel.actie();
+      });
+      menu.append(knop);
+    });
+    document.body.append(menu);
+    const breed = menu.offsetWidth;
+    const hoog = menu.offsetHeight;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - breed - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - hoog - 8))}px`;
+    rechtsMenuEl = menu;
+    const eerste = menu.querySelector('button:not(:disabled)');
+    if (eerste && !behoudFocus) eerste.focus();
+  };
+
+
+  const objectMenu = (x, y) => {
+    const lijst = gekozenObjecten();
+    const meer = lijst.length > 1;
+    const tekst = lijst.length === 1 && TEKSTTYPES.includes(lijst[0].type) && lijst[0].type === 'tekst';
+    const heeftTekst = lijst.some((voorwerp) => voorwerp.type === 'tekst');
+    const gegroepeerd = lijst.some((voorwerp) => voorwerp.groep);
+    toonRechtsMenu(x, y, [
+      ...(tekst ? [{ tekst: 'Tekst bewerken', toets: 'Enter', actie: () => startTekstBewerken(lijst[0], null) }, '-'] : []),
+      { tekst: 'Knippen', toets: `${MOD}${MAC ? '' : '+'}X`, actie: () => kopieerObjecten(true) },
+      { tekst: 'Kopiëren', toets: `${MOD}${MAC ? '' : '+'}C`, actie: () => kopieerObjecten(false) },
+      { tekst: 'Plakken', toets: `${MOD}${MAC ? '' : '+'}V`, uit: !klem, actie: plakKlem },
+      { tekst: 'Dupliceren', toets: `${MOD}${MAC ? '' : '+'}D`, actie: dupliceer },
+      '-',
+      { tekst: 'Vooraan', actie: () => rangschik('vooraan') },
+      { tekst: 'Naar voren', actie: () => rangschik('voren') },
+      { tekst: 'Naar achteren', actie: () => rangschik('achter') },
+      { tekst: 'Achteraan', actie: () => rangschik('achteraan') },
+      '-',
+      { tekst: 'Links uitlijnen op de dia', actie: () => uitlijnen('links') },
+      { tekst: 'Horizontaal centreren', actie: () => uitlijnen('midden') },
+      { tekst: 'Rechts uitlijnen op de dia', actie: () => uitlijnen('rechts') },
+      ...(meer || gegroepeerd ? [{ tekst: meer && !gegroepeerd ? 'Groeperen' : 'Groep losmaken', toets: `${MOD}${MAC ? '' : '+'}${meer && !gegroepeerd ? '' : '⇧'}G`, actie: meer && !gegroepeerd ? groepeer : losmaken }] : []),
+      '-',
+      ...(heeftTekst ? [{ tekst: 'Vet', toets: `${MOD}${MAC ? '' : '+'}B`, actie: () => opmaakKnop('bold') }, { tekst: 'Cursief', toets: `${MOD}${MAC ? '' : '+'}I`, actie: () => opmaakKnop('italic') }, { tekst: 'Letters groter', actie: () => groterKleiner(1.1) }, { tekst: 'Letters kleiner', actie: () => groterKleiner(0.9) }] : []),
+      { tekst: 'Opmaak kopiëren', toets: `${MOD}${MAC ? '' : '+'}⇧C`, actie: kopieerOpmaak },
+      { tekst: 'Opmaak plakken', toets: `${MOD}${MAC ? '' : '+'}⇧V`, actie: () => plakOpmaak(gekozenObjecten()) },
+      '-',
+      { tekst: 'Verwijderen', toets: 'Del', gevaar: true, actie: verwijderGekozen },
+    ], 'Object');
+  };
+
+  const tekstMenu = (x, y) => {
+    const heeftSelectie = String(window.getSelection()).length > 0;
+    const uitvoeren = (opdracht) => () => document.execCommand(opdracht);
+    toonRechtsMenu(x, y, [
+      { tekst: 'Knippen', toets: `${MOD}${MAC ? '' : '+'}X`, uit: !heeftSelectie, actie: uitvoeren('cut') },
+      { tekst: 'Kopiëren', toets: `${MOD}${MAC ? '' : '+'}C`, uit: !heeftSelectie, actie: uitvoeren('copy') },
+      { tekst: 'Plakken', toets: `${MOD}${MAC ? '' : '+'}V`, actie: () => {
+        if (!navigator.clipboard || !navigator.clipboard.readText) return;
+        navigator.clipboard.readText().then((tekst) => document.execCommand('insertText', false, tekst)).catch(() => {});
+      } },
+      { tekst: 'Alles selecteren', toets: `${MOD}${MAC ? '' : '+'}A`, actie: uitvoeren('selectAll') },
+      '-',
+      { tekst: 'Vet', toets: `${MOD}${MAC ? '' : '+'}B`, actie: uitvoeren('bold') },
+      { tekst: 'Cursief', toets: `${MOD}${MAC ? '' : '+'}I`, actie: uitvoeren('italic') },
+      { tekst: 'Onderstrepen', toets: `${MOD}${MAC ? '' : '+'}U`, actie: uitvoeren('underline') },
+    ], 'Tekst', true);
+  };
+
+  const leegMenu = (x, y) => {
+    toonRechtsMenu(x, y, [
+      { tekst: 'Plakken', toets: `${MOD}${MAC ? '' : '+'}V`, uit: !klem, actie: plakKlem },
+      { tekst: 'Alles selecteren', toets: `${MOD}${MAC ? '' : '+'}A`, actie: () => kies(dia().objecten.map((voorwerp) => voorwerp.id)) },
+      '-',
+      { tekst: 'Nieuwe dia', toets: `${MOD}${MAC ? '' : '+'}M`, actie: diaToevoegen },
+      { tekst: 'Deze dia dupliceren', actie: diaKopieren },
+    ], 'Dia');
+  };
+
+  const diaMenu = (x, y) => {
+    const aflevering = gegevensVan();
+    const posities = gekozenDias();
+    const eerste = posities[0];
+    const laatste = posities[posities.length - 1];
+    const meer = posities.length > 1;
+    const huidig = aflevering.dias[api().staat.dia];
+    toonRechtsMenu(x, y, [
+      { tekst: 'Nieuwe dia', toets: `${MOD}${MAC ? '' : '+'}M`, actie: diaToevoegen },
+      { tekst: meer ? 'Dia’s dupliceren' : 'Dia dupliceren', toets: `${MOD}${MAC ? '' : '+'}D`, actie: meer ? () => { kopieerDias(false); plakDias(); } : diaKopieren },
+      '-',
+      { tekst: 'Knippen', toets: `${MOD}${MAC ? '' : '+'}X`, actie: () => kopieerDias(true) },
+      { tekst: 'Kopiëren', toets: `${MOD}${MAC ? '' : '+'}C`, actie: () => kopieerDias(false) },
+      { tekst: 'Plakken', toets: `${MOD}${MAC ? '' : '+'}V`, uit: !diaKlem, actie: plakDias },
+      '-',
+      { tekst: 'Omhoog verplaatsen', uit: meer || eerste === 0, actie: () => verplaatsDia(eerste, -1) },
+      { tekst: 'Omlaag verplaatsen', uit: meer || laatste === aflevering.dias.length - 1, actie: () => verplaatsDia(laatste, 1) },
+      { tekst: huidig.verborgen ? 'Niet meer overslaan tijdens presenteren' : 'Overslaan tijdens presenteren', uit: meer, actie: () => {
+        if (huidig.verborgen) delete huidig.verborgen;
+        else huidig.verborgen = true;
+        api().bewaar(true);
+        api().toon();
+      } },
+      '-',
+      { tekst: meer ? 'Dia’s verwijderen' : 'Dia verwijderen', toets: 'Del', gevaar: true, actie: () => verwijderDias(false) },
+    ], 'Dia in de lijst');
+  };
+
+  const bijRechtsklik = (gebeurtenis) => {
+    if (!open || !api().staat.bewerken) return;
+    const doel = gebeurtenis.target;
+    if (!doel.closest) return;
+    if (doel.closest('input, textarea, select')) return;
+    if (doel.closest('[contenteditable="true"]')) {
+      gebeurtenis.preventDefault();
+      tekstMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+      return;
+    }
+    if (vlakEl && vlakEl.contains(doel) && doel.closest('.pr-sel') && gekozenObjecten().length) {
+      gebeurtenis.preventDefault();
+      focusPlek = 'object';
+      objectMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+      return;
+    }
+    const knoop = doel.closest('.pr-obj');
+    const mini = doel.closest('.pr-ed-mini');
+    if (knoop && vlakEl && vlakEl.contains(knoop)) {
+      gebeurtenis.preventDefault();
+      const voorwerp = vind(knoop.dataset.id);
+      if (!voorwerp) return;
+      focusPlek = 'object';
+      if (!gekozen.includes(voorwerp.id)) kies(metGroep([voorwerp.id]));
+      objectMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+    } else if (mini && miniEl && miniEl.contains(mini)) {
+      gebeurtenis.preventDefault();
+      focusPlek = 'dia';
+      const lijst = [...miniEl.querySelectorAll('.pr-ed-mini')];
+      const positie = lijst.indexOf(mini);
+      if (positie < 0) return;
+      const keuze = diaKeuze.length > 1 ? diaKeuze : [];
+      if (!keuze.includes(positie)) {
+        diaKeuze = [];
+        api().ga(positie);
+      }
+      diaMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+    } else if (vlakEl && vlakEl.contains(doel)) {
+      gebeurtenis.preventDefault();
+      focusPlek = 'object';
+      kies([]);
+      leegMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+    }
+  };
+
+  document.addEventListener('contextmenu', bijRechtsklik);
+  document.addEventListener('pointerdown', (gebeurtenis) => {
+    if (rechtsMenuEl && !gebeurtenis.target.closest('.pr-rechtsmenu')) sluitRechtsMenu();
+  }, true);
+  document.addEventListener('keydown', (gebeurtenis) => {
+    if (gebeurtenis.key === 'Escape' && rechtsMenuEl) {
+      sluitRechtsMenu();
+      gebeurtenis.stopPropagation();
+    }
+  }, true);
+
+  let zoom = 1;
+  let zoomZet = () => {};
+  const ZOOM_MIN = 0.25;
+  const ZOOM_MAX = 3;
+
+  const zoomBalk = (podium) => {
+    const houder = podium.querySelector('.pr-vh');
+    const schuif = maak('input', { class: 'pr-zoom-schuif', type: 'range', min: String(ZOOM_MIN * 100), max: String(ZOOM_MAX * 100), step: '5', 'aria-label': 'Inzoomen op de dia' });
+    const getal = maak('span', { class: 'pr-zoom-getal', 'aria-live': 'polite' });
+    const zet = (nieuw, ankerX, ankerY) => {
+      const oud = zoom;
+      zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(nieuw * 100) / 100));
+      const vlak = houder.querySelector('.pr-vlak');
+      const voorBreed = vlak.offsetWidth;
+      const voorHoog = vlak.offsetHeight;
+      const doos = houder.getBoundingClientRect();
+      const px = ankerX === undefined ? doos.width / 2 : ankerX - doos.left;
+      const py = ankerY === undefined ? doos.height / 2 : ankerY - doos.top;
+      const relX = voorBreed ? (houder.scrollLeft + px - vlak.offsetLeft) / voorBreed : 0.5;
+      const relY = voorHoog ? (houder.scrollTop + py - vlak.offsetTop) / voorHoog : 0.5;
+      houder.dataset.zoom = String(zoom);
+      PresentatieStage.pas(podium);
+      if (zoom !== oud) {
+        houder.scrollLeft = vlak.offsetLeft + relX * vlak.offsetWidth - px;
+        houder.scrollTop = vlak.offsetTop + relY * vlak.offsetHeight - py;
+      }
+      schuif.value = String(Math.round(zoom * 100));
+      getal.textContent = `${Math.round(zoom * 100)}%`;
+    };
+    zoomZet = (waarde) => zet(waarde);
+    const stap = (richting) => zet(zoom * (richting > 0 ? 1.15 : 1 / 1.15));
+    schuif.addEventListener('input', () => zet(Number(schuif.value) / 100));
+    houder.addEventListener(
+      'wheel',
+      (gebeurtenis) => {
+        gebeurtenis.preventDefault();
+        const beweging = Math.max(-60, Math.min(60, gebeurtenis.deltaMode === 1 ? gebeurtenis.deltaY * 20 : gebeurtenis.deltaY));
+        zet(zoom * Math.exp(-beweging * 0.006), gebeurtenis.clientX, gebeurtenis.clientY);
+      },
+      { passive: false },
+    );
+    let gebaarStart = 1;
+    houder.addEventListener('gesturestart', (gebeurtenis) => {
+      gebeurtenis.preventDefault();
+      gebaarStart = zoom;
+    });
+    houder.addEventListener('gesturechange', (gebeurtenis) => {
+      gebeurtenis.preventDefault();
+      zet(gebaarStart * gebeurtenis.scale, gebeurtenis.clientX, gebeurtenis.clientY);
+    });
+    const balk = maak(
+      'div',
+      { class: 'pr-zoom', role: 'group', 'aria-label': 'Zoomen' },
+      maak('button', { class: 'pr-zoom-knop', type: 'button', title: 'Uitzoomen', 'aria-label': 'Uitzoomen', onclick: () => stap(-1) }, '−'),
+      schuif,
+      maak('button', { class: 'pr-zoom-knop', type: 'button', title: 'Inzoomen', 'aria-label': 'Inzoomen', onclick: () => stap(1) }, '+'),
+      getal,
+      maak('button', { class: 'pr-zoom-passen', type: 'button', title: 'Hele dia passend in beeld', onclick: () => zet(1) }, 'Passend'),
+    );
+    podium.append(balk);
+    houder.dataset.zoom = String(zoom);
+    schuif.value = String(Math.round(zoom * 100));
+    getal.textContent = `${Math.round(zoom * 100)}%`;
+  };
+
   const koppel = (podium) => {
+    zoomBalk(podium);
     vlakEl = podium.querySelector('.pr-vlak');
     stageEl = podium.querySelector('.pr-stage');
     lagenEl = maak('div', { class: 'pr-lagen' });

@@ -16,6 +16,8 @@ const Scrollverhaal = (() => {
       const laatste = vlakken[vlakken.length - 1];
       bijwerken({
         t: vlakken.map((vlak) => (lijn - vlak.top) / vlak.height),
+        lijn,
+        vlakken,
         p: begrens((lijn - eerste.top) / (laatste.bottom - eerste.top)),
       });
     };

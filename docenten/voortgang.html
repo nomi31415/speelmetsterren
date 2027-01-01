@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Voortgang – [SITE-NAAM]</title>
+  <title>Leerlingen – [SITE-NAAM]</title>
   <meta name="theme-color" content="#0a0e2c">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="../favicon/favicon.svg">
@@ -21,10 +21,9 @@
     <a class="docent-merk" href="dashboard.html" data-site-naam>[SITE-NAAM]</a>
     <nav class="docent-nav" aria-label="Hoofdmenu">
       <a href="dashboard.html">Klassen</a>
-      <a href="voortgang.html" aria-current="page">Voortgang</a>
+      <a href="voortgang.html" aria-current="page">Leerlingen</a>
       <a href="presenteren.html">Presenteren</a>
       <a href="feedback.html">Feedback</a>
-      <a href="lessen.html">Lessen</a>
       <a href="uitleg.html">Uitleg</a>
     </nav>
     <p class="docent-gebruiker">
@@ -35,7 +34,7 @@
   </header>
 
   <main class="docent-inhoud">
-    <h1>Voortgang</h1>
+    <h1>Leerlingen</h1>
 
     <div class="kaart">
       <label class="veldlabel" for="klas-keuze">Kies een klas</label>
@@ -51,6 +50,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="../js/lessen-manifest.js"></script>
+  <script src="../js/lesnav.js"></script>
+  <script src="../js/sterren.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 </html>

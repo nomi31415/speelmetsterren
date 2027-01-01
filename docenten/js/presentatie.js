@@ -736,6 +736,100 @@ const Presentatie = (() => {
     );
   };
 
+  const materialenBlok = () => {
+    const les = presentatie();
+    const lijst = (typeof MATERIALEN === 'undefined' ? [] : MATERIALEN).filter((item) => item.les === les.les);
+    return maak(
+      'details',
+      { class: 'pr-hulp pr-materialen', ...(lijst.length ? { open: '' } : {}) },
+      maak('summary', {}, 'Materialen bij deze les'),
+      lijst.length
+        ? maak(
+            'ul',
+            { class: 'pr-materialen-lijst' },
+            ...lijst.map((item) =>
+              maak(
+                'li',
+                {},
+                maak('span', { class: 'pr-materiaal-soort' }, item.soort || 'Bestand'),
+                maak('a', { href: bron(item.bestand), download: '' }, item.titel),
+              ),
+            ),
+          )
+        : maak('p', { class: 'hint' }, 'Er zijn nog geen materialen voor deze les.'),
+    );
+  };
+
+  let kaartMenuEl = null;
+
+  const sluitKaartMenu = () => {
+    if (kaartMenuEl) kaartMenuEl.remove();
+    kaartMenuEl = null;
+  };
+
+  const openKaartMenu = (id, x, y, anker) => {
+    sluitKaartMenu();
+    const aflevering = presentatie().afleveringen.find((item) => item.id === id);
+    if (!aflevering) return;
+    const item = (tekst, actie, extra = '') => maak('button', { class: `pr-kaartmenu-item ${extra}`.trim(), type: 'button', role: 'menuitem', 'data-actie': actie, 'data-id': id }, tekst);
+    kaartMenuEl = maak(
+      'div',
+      { class: 'pr-kaartmenu', role: 'menu', 'aria-label': aflevering.titel },
+      item('Download als PowerPoint', 'powerpoint'),
+      item('Verwijder aflevering', 'verwijder-aflevering', 'pr-kaartmenu-gevaar'),
+    );
+    document.body.append(kaartMenuEl);
+    const breedte = kaartMenuEl.offsetWidth;
+    const hoogte = kaartMenuEl.offsetHeight;
+    kaartMenuEl.style.left = `${Math.max(8, Math.min(x, window.innerWidth - breedte - 8))}px`;
+    kaartMenuEl.style.top = `${Math.max(8, Math.min(y, window.innerHeight - hoogte - 8))}px`;
+    kaartMenuEl.querySelector('button').focus();
+    kaartMenuEl.dataset.anker = anker ? '1' : '';
+  };
+
+  const openSpeelMenu = (x, y) => {
+    sluitKaartMenu();
+    const aflevering = huidigeAflevering();
+    if (!aflevering) return;
+    const eerste = buur(staat.dia, -1) === null && staat.onthul === 0;
+    const item = (tekst, actie, extra = {}) =>
+      maak('button', { class: 'pr-kaartmenu-item pr-rechtsmenu-item', type: 'button', role: 'menuitem', 'data-actie': actie, ...(extra.uit ? { disabled: '' } : {}) }, maak('span', {}, tekst), ...(extra.toets ? [maak('span', { class: 'pr-menu-toets' }, extra.toets)] : []));
+    const streep = () => maak('div', { class: 'pr-menu-streep', role: 'separator' });
+    kaartMenuEl = maak(
+      'div',
+      { class: 'pr-kaartmenu pr-rechtsmenu', role: 'menu', 'aria-label': 'Presentatie' },
+      item('Volgende', 'volgende', { toets: '→' }),
+      item('Vorige', 'vorige', { toets: '←', uit: eerste }),
+      streep(),
+      item(staat.overzicht ? 'Overzicht sluiten' : 'Overzicht van alle dia’s', 'overzicht'),
+      item(staat.laser ? 'Laserpointer uit' : 'Laserpointer aan', 'laser'),
+      item(staat.notities ? 'Notities verbergen' : 'Notities tonen', 'notities'),
+      streep(),
+      item('Volledig scherm', 'volledig', { toets: 'F' }),
+      item('Beamerscherm openen', 'beamer'),
+      ...(staat.presenteren ? [streep(), item('Stop met presenteren', 'stop-presenteren', { toets: 'Esc' })] : [streep(), item('Presenteren vanaf deze dia', 'presenteer-dia'), item('Terug naar het menu', 'menu')]),
+    );
+    (document.fullscreenElement || document.body).append(kaartMenuEl);
+    kaartMenuEl.style.left = `${Math.max(8, Math.min(x, window.innerWidth - kaartMenuEl.offsetWidth - 8))}px`;
+    kaartMenuEl.style.top = `${Math.max(8, Math.min(y, window.innerHeight - kaartMenuEl.offsetHeight - 8))}px`;
+    const eersteKnop = kaartMenuEl.querySelector('button:not(:disabled)');
+    if (eersteKnop) eersteKnop.focus();
+  };
+
+  const verwijderUitMenu = async (id) => {
+    const les = presentatie();
+    const aflevering = les.afleveringen.find((item) => item.id === id);
+    if (!aflevering) return;
+    if (les.afleveringen.length < 2) {
+      await Dialoog.meld('Er moet minstens één aflevering overblijven.', { titel: 'Aflevering verwijderen' });
+      return;
+    }
+    if (!(await Dialoog.bevestig(`Weet je zeker dat je de aflevering "${aflevering.titel}" wilt verwijderen? Dit verandert alleen jouw eigen versie. Met "Terug naar standaard" haal je hem weer terug.`, { titel: 'Aflevering verwijderen', ok: 'Verwijderen', gevaar: true }))) return;
+    les.afleveringen.splice(les.afleveringen.indexOf(aflevering), 1);
+    bewaarAangepast();
+    toonScherm();
+  };
+
   const lesSchakelaar = () => {
     if (PRESENTATIES.length < 2) return null;
     return maak(
@@ -758,7 +852,13 @@ const Presentatie = (() => {
       );
       kaart.style.setProperty('--aflevering-1', aflevering.kleur[0]);
       kaart.style.setProperty('--aflevering-2', aflevering.kleur[1]);
-      return kaart;
+      const vak = maak(
+        'div',
+        { class: 'pr-poster-vak', 'data-id': aflevering.id },
+        kaart,
+        maak('button', { class: 'pr-poster-meer', type: 'button', 'data-actie': 'kaartmenu', 'data-id': aflevering.id, 'aria-label': `Meer opties voor ${aflevering.titel}`, 'aria-haspopup': 'menu', title: 'Meer opties' }, '\u22EF'),
+      );
+      return vak;
     });
     const totaalMinuten = les.afleveringen.reduce((som, aflevering) => som + aflevering.duur, 0);
     startEl.replaceChildren(
@@ -769,8 +869,10 @@ const Presentatie = (() => {
         maak('div', {}, lesSchakelaar(), maak('p', { class: 'pr-etiket' }, `Les ${les.les}`), maak('h1', {}, les.titel), maak('p', { class: 'hint' }, `${les.afleveringen.length} afleveringen · ongeveer ${totaalMinuten} minuten`)),
         maak('button', { class: 'pr-knop', type: 'button', 'data-actie': 'beamer' }, 'Open beamerscherm'),
       ),
-      menuBanner(),
+      ...[menuBanner()].filter(Boolean),
+      maak('div', { class: 'pr-menu-acties' }, knop('Download de hele les als PowerPoint', 'totaal-powerpoint', 'pr-knop-stil')),
       maak('section', { class: 'pr-poster-raster', 'aria-label': 'Afleveringen' }, ...kaarten, maak('button', { class: 'pr-poster pr-poster-nieuw', type: 'button', 'data-actie': 'nieuwe-aflevering' }, maak('span', { class: 'pr-poster-plus', 'aria-hidden': 'true' }, '+'), maak('span', { class: 'pr-poster-titel' }, 'Nieuwe aflevering'))),
+      materialenBlok(),
       offlineBlok(),
       maak(
         'details',
@@ -994,8 +1096,40 @@ const Presentatie = (() => {
       verstuur();
       return;
     }
-    beamerVenster = window.open(`${location.pathname}?beamer=1`, 'speel-met-sterren-beamer', 'popup,width=1280,height=720');
+    const scherm = window.screen || {};
+    const links = scherm.availLeft || 0;
+    const boven = scherm.availTop || 0;
+    const breed = scherm.availWidth || 1280;
+    const hoog = scherm.availHeight || 720;
+    beamerVenster = window.open(`${location.pathname}?beamer=1`, 'speel-met-sterren-beamer', `popup=yes,left=${links},top=${boven},width=${breed},height=${hoog}`);
+    if (beamerVenster && typeof window.getScreenDetails === 'function') {
+      const venster = beamerVenster;
+      window
+        .getScreenDetails()
+        .then((details) => {
+          const ander = details.screens.find((item) => item !== details.currentScreen);
+          if (!ander || venster.closed) return;
+          venster.moveTo(ander.availLeft, ander.availTop);
+          venster.resizeTo(ander.availWidth, ander.availHeight);
+        })
+        .catch(() => {});
+    }
     setTimeout(verstuur, 800);
+  };
+
+  const beamerVolledigKnop = () => {
+    const knop = maak('button', { class: 'pr-beamer-start', type: 'button' }, 'Klik hier of druk op F voor volledig scherm');
+    const sluit = () => {
+      knop.hidden = Boolean(document.fullscreenElement);
+    };
+    knop.addEventListener('click', () => {
+      document.documentElement.requestFullscreen().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', sluit);
+    document.addEventListener('keydown', (gebeurtenis) => {
+      if (gebeurtenis.key.toLowerCase() === 'f' && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    });
+    document.body.append(knop);
   };
 
   const wisselLaser = () => {
@@ -1071,38 +1205,122 @@ const Presentatie = (() => {
       });
       doel.disabled = false;
     },
-    powerpoint: async (doel) => {
-      const aflevering = presentatie().afleveringen.find((item) => item.id === doel.dataset.id);
-      const status = document.querySelector(`.pr-offline-status[data-voor="${doel.dataset.id}"]`);
+    kaartmenu: (doel) => {
+      const doos = doel.getBoundingClientRect();
+      openKaartMenu(doel.dataset.id, doos.right - 190, doos.bottom + 4, true);
+    },
+    'verwijder-aflevering': (doel) => {
+      const id = doel.dataset.id;
+      sluitKaartMenu();
+      return verwijderUitMenu(id);
+    },
+    'totaal-powerpoint': async (doel) => {
       const eerder = doel.textContent;
       doel.disabled = true;
       doel.textContent = 'Bezig…';
       try {
-        await PresentatieExport.maak(presentatie(), aflevering, bron, (tekst) => {
-          if (status) status.textContent = tekst;
-        });
-        if (status) status.textContent = 'PowerPoint is gedownload.';
+        const bestand = await PresentatieExport.maak(presentatie(), presentatie().afleveringen, bron, toonMelding);
+        leverBestand(bestand);
       } catch (fout) {
-        void fout;
-        if (status) status.textContent = 'De PowerPoint maken lukt nu niet. Controleer je internetverbinding en probeer het opnieuw.';
+        console.error(fout);
+        toonMelding(`De PowerPoint maken lukt niet: ${fout && fout.message ? fout.message : 'onbekende fout'}`, 12000);
       }
       doel.disabled = false;
       doel.textContent = eerder;
     },
+    powerpoint: async (doel) => {
+      sluitKaartMenu();
+      const aflevering = presentatie().afleveringen.find((item) => item.id === doel.dataset.id);
+      if (!aflevering) return;
+      const status = document.querySelector(`.pr-offline-status[data-voor="${doel.dataset.id}"]`);
+      const eerder = doel.textContent;
+      const knopEl = doel.isConnected ? doel : null;
+      if (knopEl) {
+        knopEl.disabled = true;
+        knopEl.textContent = 'Bezig…';
+      }
+      const meld = (tekst, duur) => {
+        if (status) status.textContent = tekst;
+        toonMelding(tekst, duur);
+      };
+      try {
+        const bestand = await PresentatieExport.maak(presentatie(), aflevering, bron, (tekst) => meld(tekst));
+        leverBestand(bestand);
+      } catch (fout) {
+        console.error(fout);
+        meld(`De PowerPoint maken lukt niet: ${fout && fout.message ? fout.message : 'onbekende fout'}`, 12000);
+      }
+      if (knopEl) {
+        knopEl.disabled = false;
+        knopEl.textContent = eerder;
+      }
+    },
+  };
+
+  let meldingEl = null;
+  let meldingTimer = null;
+
+  const leverBestand = ({ blob, naam }) => {
+    const adres = URL.createObjectURL(blob);
+    const koppeling = maak('a', { href: adres, download: naam, class: 'pr-toast-link' }, 'Download de PowerPoint hier');
+    koppeling.addEventListener('click', () => setTimeout(() => toonMelding('De PowerPoint is gedownload.', 4000), 300));
+    koppeling.click();
+    toonMelding(['De PowerPoint is klaar. Begint de download niet vanzelf? ', koppeling], 60000);
+    setTimeout(() => URL.revokeObjectURL(adres), 10 * 60 * 1000);
+  };
+
+  const toonMelding = (tekst, duur = 0) => {
+    if (!meldingEl) {
+      meldingEl = maak('div', { class: 'pr-toast', role: 'status', 'aria-live': 'polite' });
+      document.body.append(meldingEl);
+    }
+    meldingEl.replaceChildren(...(Array.isArray(tekst) ? tekst : [tekst]));
+    meldingEl.hidden = false;
+    clearTimeout(meldingTimer);
+    if (duur) meldingTimer = setTimeout(() => { meldingEl.hidden = true; }, duur);
   };
 
   const bindEvents = () => {
     document.addEventListener('click', (gebeurtenis) => {
       if (BEAMER) return;
+      if (kaartMenuEl && !gebeurtenis.target.closest('.pr-kaartmenu')) {
+        sluitKaartMenu();
+        gebeurtenis.stopPropagation();
+        return;
+      }
       if (!staat.bewerken && !staat.overzicht && !staat.live && gebeurtenis.target.closest('.pr-podium .pr-stage') && !gebeurtenis.target.closest('a, button, input, textarea, video[controls], [data-actie]')) {
         volgende();
         return;
       }
       const doel = gebeurtenis.target.closest('[data-actie]');
-      if (doel && acties[doel.dataset.actie]) acties[doel.dataset.actie](doel);
+      if (kaartMenuEl && !gebeurtenis.target.closest('.pr-kaartmenu')) sluitKaartMenu();
+      if (doel && acties[doel.dataset.actie]) {
+        const inMenu = Boolean(doel.closest('.pr-kaartmenu'));
+        acties[doel.dataset.actie](doel);
+        if (inMenu) sluitKaartMenu();
+      }
+    });
+
+    document.addEventListener('contextmenu', (gebeurtenis) => {
+      if (BEAMER) return;
+      if (staat.aflevering !== null) {
+        if (staat.bewerken || gebeurtenis.target.closest('input, textarea, select, [contenteditable="true"], .pr-kaartmenu')) return;
+        if (!gebeurtenis.target.closest('.pr-podium, #pr-speler, .pr-overzicht')) return;
+        gebeurtenis.preventDefault();
+        openSpeelMenu(gebeurtenis.clientX, gebeurtenis.clientY);
+        return;
+      }
+      const vak = gebeurtenis.target.closest('.pr-poster-vak');
+      if (!vak) return;
+      gebeurtenis.preventDefault();
+      openKaartMenu(vak.dataset.id, gebeurtenis.clientX, gebeurtenis.clientY, false);
     });
 
     document.addEventListener('keydown', (gebeurtenis) => {
+      if (gebeurtenis.key === 'Escape' && kaartMenuEl) {
+        sluitKaartMenu();
+        return;
+      }
       if (BEAMER) {
         if (gebeurtenis.key.toLowerCase() === 'f') wisselVolledig();
         return;
@@ -1241,6 +1459,7 @@ const Presentatie = (() => {
       notitieSleutelLokaal = `${EIGEN_NOTITIES}-${gebruikerId}`;
     } else {
       document.body.classList.add('pr-beamer-modus');
+      beamerVolledigKnop();
     }
     try {
       kanaal = new BroadcastChannel(KANAAL);

@@ -357,7 +357,7 @@ const Student = (() => {
     });
   };
 
-  const tegel = ({ href, symbool, titel, sub, vergrendeld, voorbeeldDicht }) =>
+  const tegel = ({ href, symbool, titel, sub, sterren, vergrendeld, voorbeeldDicht }) =>
     el(
       'li',
       {},
@@ -370,6 +370,7 @@ const Student = (() => {
           { class: 'tegel-tekst' },
           el('span', { class: 'tegel-titel' }, titel),
           ...(sub ? [el('span', { class: 'tegel-sub' }, sub)] : []),
+          ...(sterren === undefined ? [] : [Sterren.rij(sterren, 'sterren sterren-klein')]),
         ),
       ),
     );
@@ -379,6 +380,13 @@ const Student = (() => {
     if (!gegevens) return `lessen/les${les.lesson_number}.html`;
     const laatste = voortgang.last_lesson === les.lesson_number && Manifest.sectie(les.lesson_number, voortgang.last_section);
     return laatste ? Manifest.pad(les.lesson_number, voortgang.last_section) : Manifest.eerstePad(les.lesson_number);
+  };
+
+  const lesSterren = (les, voortgang, toegang) => {
+    const gegevens = Manifest.les(les.lesson_number);
+    if (!gegevens) return undefined;
+    const isOpen = (slug) => (toegang.has(slug) ? toegang.get(slug) : Manifest.standaardOpen(les.lesson_number, slug));
+    return Sterren.bereken({ les: les.lesson_number, isOpen, bekeken: new Set(voortgang.viewed), spellen: voortgang.games, toegang }).sterren;
   };
 
   const lesSub = (les, voortgang) => {
@@ -432,6 +440,14 @@ const Student = (() => {
         verder.hidden = false;
       }
 
+      const toegangPerLes = new Map(
+        await Promise.all(
+          alle
+            .filter((les) => les.unlocked)
+            .map(async (les) => [les.lesson_number, await Voortgang.toegang(sessie.studentId, les.lesson_number).catch(() => new Map())]),
+        ),
+      );
+
       lijst.replaceChildren(
         ...alle.map((les) =>
           les.unlocked
@@ -440,6 +456,7 @@ const Student = (() => {
                 symbool: String(les.lesson_number),
                 titel: les.title,
                 sub: les.voorbeeld_dicht ? 'Voor jouw klas nog niet open' : lesSub(les, voortgang),
+                sterren: les.voorbeeld_dicht ? undefined : lesSterren(les, voortgang, toegangPerLes.get(les.lesson_number)),
                 voorbeeldDicht: Boolean(les.voorbeeld_dicht),
               })
             : tegel({

@@ -24,10 +24,15 @@
     </div>
 
     <section class="sb" aria-labelledby="sb-kop">
-      <h2 id="sb-kop" class="visueel-verborgen">Zonnestelsel-sandbox</h2>
+      <h2 id="sb-kop" class="visueel-verborgen">Zonnestelsel-simulatie</h2>
       <div class="sb-opmaak">
         <div class="sb-podium" id="sb-podium">
-          <canvas id="sb-doek" class="sb-doek" tabindex="0" role="img" aria-label="Driedimensionale sandbox met de zon en de Aarde. Sleep om te draaien en scroll om te zoomen. Met de pijltjestoetsen draai je, met plus en min zoom je."></canvas>
+          <canvas id="sb-doek" class="sb-doek" tabindex="0" role="img" aria-label="Driedimensionale simulatie met de zon en de Aarde. Sleep om te draaien en scroll of knijp om te zoomen. Met de pijltjestoetsen draai je, met plus en min zoom je."></canvas>
+          <div class="sb-zoom" role="group" aria-label="Zoomen">
+            <button type="button" class="sb-zoom-knop" id="sb-zoom-in" aria-label="Inzoomen">+</button>
+            <button type="button" class="sb-zoom-knop" id="sb-zoom-uit" aria-label="Uitzoomen">−</button>
+            <button type="button" class="sb-zoom-knop sb-zoom-reset" id="sb-zoom-reset" aria-label="Terug naar de beginstand">↺</button>
+          </div>
           <p id="sb-melding" class="sb-melding" role="status" hidden></p>
           <div class="sb-meter">
             <div class="sim-thermometer">
@@ -48,7 +53,8 @@
             <button class="knop knop-klein knop-secundair" type="button" data-kijk="overzicht" aria-pressed="true">Overzicht</button>
             <button class="knop knop-klein knop-secundair" type="button" data-kijk="aarde" aria-pressed="false">Volg de Aarde</button>
           </div>
-          <p id="sb-terugval" class="sb-terugval" hidden>Je apparaat kan de 3D-sandbox nu niet laten zien. Probeer een andere browser, of laad de pagina opnieuw. Lees ondertussen de uitleg hieronder.</p>
+          <p class="sim-noot">Deze simulatie is een vereenvoudigd model. De afstanden en groottes zijn niet op schaal, anders zou je de Aarde niet kunnen zien. Echte planeten hebben ook wolken, oceanen en vulkanen die de temperatuur beïnvloeden.</p>
+          <p id="sb-terugval" class="sb-terugval" hidden>Je apparaat kan de 3D-simulatie nu niet laten zien. Probeer een andere browser, of laad de pagina opnieuw. Lees ondertussen de uitleg hieronder.</p>
         </div>
 
         <div class="sb-bediening">
@@ -131,9 +137,13 @@
         <p>De Aarde staat op precies de goede afstand van de zon. Hier is het niet te koud en niet te heet. Daardoor blijft water vloeibaar. Alle leven op de Aarde heeft vloeibaar water nodig.</p>
         <p>De <span class="moeilijk-woord" data-uitleg="De dampkring is de laag lucht rondom een planeet.">dampkring</span> werkt als een deken. Hij houdt een deel van de warmte van de zon vast. Zonder dampkring zou het op de Aarde ongeveer 18 graden onder nul zijn.</p>
         <p>Op Venus is de dampkring heel dik. Daardoor wordt het er ruim 460 graden. Dat is heter dan op Mercurius, terwijl Venus verder van de zon staat.</p>
-        <p>De groene ring in de sandbox is de <span class="moeilijk-woord" data-uitleg="De leefzone is het gebied rond een ster waar het niet te warm en niet te koud is voor vloeibaar water.">leefzone</span>. Maak de zon heter of groter en je ziet de ring naar buiten schuiven. Dan moet de Aarde ook verder weg om leefbaar te blijven.</p>
-        <p class="sim-noot">Deze sandbox is een vereenvoudigd model. De afstanden en groottes zijn niet op schaal, anders zou je de Aarde niet kunnen zien. Echte planeten hebben ook wolken, oceanen en vulkanen die de temperatuur beïnvloeden.</p>
+        <p>De groene ring in de simulatie is de <span class="moeilijk-woord" data-uitleg="De leefzone is het gebied rond een ster waar het niet te warm en niet te koud is voor vloeibaar water.">leefzone</span>. Maak de zon heter of groter en je ziet de ring naar buiten schuiven. Dan moet de Aarde ook verder weg om leefbaar te blijven.</p>
       </section>
+
+      <div class="extra-blok">
+        <p>Meer weten?</p>
+        <a class="extra-link" href="../../verdieping/les1-seizoenen.html?van=simulatie">Hoe ontstaan de seizoenen?</a>
+      </div>
 
       <div id="les-onderkant"></div>
     </div>

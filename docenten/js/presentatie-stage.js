@@ -20,6 +20,7 @@ const PresentatieStage = (() => {
     inhoud.style.textAlign = voorwerp.uitlijn === 'midden' ? 'center' : voorwerp.uitlijn === 'rechts' ? 'right' : 'left';
     inhoud.style.fontWeight = voorwerp.vet ? '800' : '500';
     inhoud.style.lineHeight = String(voorwerp.regelafstand || 1.25);
+    inhoud.style.textTransform = voorwerp.hoofdletters === 'hoofd' ? 'uppercase' : voorwerp.hoofdletters === 'klein' ? 'lowercase' : 'none';
     inhoud.style.justifyContent = voorwerp.verticaal === 'midden' ? 'center' : voorwerp.verticaal === 'onder' ? 'flex-end' : 'flex-start';
   };
 
@@ -28,6 +29,10 @@ const PresentatieStage = (() => {
     zetTekstStijl(inhoud, voorwerp);
     const tekst = maak('div', { class: 'pr-t-tekst', 'data-teken': voorwerp.teken || 'bol' });
     tekst.innerHTML = PresentatieModel.schoon(voorwerp.html);
+    tekst.querySelectorAll('a').forEach((koppeling) => {
+      koppeling.target = '_blank';
+      koppeling.rel = 'noopener noreferrer';
+    });
     inhoud.replaceChildren(tekst);
   };
 
@@ -102,15 +107,25 @@ const PresentatieStage = (() => {
     inhoud.style.fontSize = `${voorwerp.grootte || 40}px`;
     inhoud.style.color = voorwerp.kleur || '#ffffff';
     inhoud.style.fontFamily = lettertype(voorwerp.font);
-    const tabel = maak('table', { class: 'pr-tabel' });
+    const ontwerp = PresentatieModel.TABEL;
+    const kaart = ontwerp.kaart(voorwerp);
+    const tabel = maak('table', { class: `pr-tabel pr-tabel-${voorwerp.stijl || 'standaard'}${voorwerp.strepen ? ' pr-tabel-strepen' : ''}${voorwerp.eersteKolom ? ' pr-tabel-eerstekolom' : ''}` });
     tabel.style.setProperty('--lijn', voorwerp.lijnkleur || '#c5cbf6');
     (voorwerp.rijen || []).forEach((rij, rijNr) => {
       const regel = maak('tr', {});
       rij.forEach((tekst, kolomNr) => {
+        const plek = kaart[rijNr][kolomNr];
+        if (plek.verborgen) return;
         const cel = document.createElement(voorwerp.kop && rijNr === 0 ? 'th' : 'td');
         cel.textContent = tekst;
         cel.dataset.rij = String(rijNr);
         cel.dataset.kolom = String(kolomNr);
+        if (plek.b > 1) cel.colSpan = plek.b;
+        if (plek.h > 1) cel.rowSpan = plek.h;
+        const eigen = ontwerp.cel(voorwerp, rijNr, kolomNr);
+        if (eigen.uitl) cel.style.textAlign = eigen.uitl === 'midden' ? 'center' : eigen.uitl === 'rechts' ? 'right' : 'left';
+        if (eigen.vert) cel.style.verticalAlign = eigen.vert === 'midden' ? 'middle' : eigen.vert === 'onder' ? 'bottom' : 'top';
+        if (eigen.vul) cel.style.background = eigen.vul;
         regel.append(cel);
       });
       tabel.append(regel);
@@ -147,9 +162,94 @@ const PresentatieStage = (() => {
     inhoud.replaceChildren(...(toon ? [toon] : []));
   };
 
+  const GRAFIEKKLEUREN = ['#ffc94d', '#5fe0b8', '#c9a8ff', '#7fb2ff', '#ff8f8f', '#f5a25d', '#e6e6e6', '#8fd3ff'];
+
+  const mooiMaximum = (waarde) => {
+    if (!(waarde > 0)) return 4;
+    const kwart = waarde / 4;
+    const macht = 10 ** Math.floor(Math.log10(kwart));
+    const stap = [1, 2, 2.5, 5, 10].map((deel) => deel * macht).find((kandidaat) => kandidaat >= kwart);
+    return stap * 4;
+  };
+
+  const getalTekst = (waarde) => Number(waarde).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+
+  const vulGrafiek = (inhoud, voorwerp) => {
+    inhoud.className = 'pr-inh pr-gr';
+    const breed = Math.max(40, voorwerp.w);
+    const hoog = Math.max(40, voorwerp.h);
+    const g = voorwerp.grootte || 32;
+    const kleur = voorwerp.kleur || '#ffffff';
+    const reeks = (voorwerp.reeks || []).filter((rij) => Number.isFinite(Number(rij.waarde))).map((rij) => ({ naam: String(rij.naam), waarde: Math.max(0, Number(rij.waarde)) }));
+    const svg = svgKnoop('svg', { width: breed, height: hoog, viewBox: `0 0 ${breed} ${hoog}`, role: 'img', 'aria-label': `${voorwerp.titel || 'Grafiek'}: ${reeks.map((rij) => `${rij.naam} ${getalTekst(rij.waarde)}`).join(', ')}` });
+    const tekst = (x, y, inhoudTekst, opties = {}) => {
+      const knoop = svgKnoop('text', { x, y, fill: kleur, 'font-size': opties.grootte || g, 'text-anchor': opties.anker || 'middle', 'font-family': lettertype(voorwerp.font), 'font-weight': opties.vet ? 800 : 500 });
+      knoop.textContent = inhoudTekst;
+      return knoop;
+    };
+    const kopHoogte = voorwerp.titel ? g * 1.9 : g * 0.6;
+    if (voorwerp.titel) svg.append(tekst(breed / 2, g * 1.25, voorwerp.titel, { vet: true, grootte: g * 1.15 }));
+    const totaal = reeks.reduce((som, rij) => som + rij.waarde, 0);
+    if (!reeks.length || (voorwerp.soort === 'taart' && totaal <= 0)) {
+      svg.append(tekst(breed / 2, hoog / 2, 'Vul gegevens in', { anker: 'middle' }));
+    } else if (voorwerp.soort === 'taart') {
+      const straal = Math.max(10, Math.min((breed * 0.5) / 2, (hoog - kopHoogte) / 2) - 6);
+      const midX = straal + 16;
+      const midY = kopHoogte + (hoog - kopHoogte) / 2;
+      let hoek = -Math.PI / 2;
+      reeks.forEach((rij, nummer) => {
+        const deel = rij.waarde / totaal;
+        if (deel <= 0) return;
+        const eind = hoek + deel * Math.PI * 2;
+        const kleurTaart = GRAFIEKKLEUREN[nummer % GRAFIEKKLEUREN.length];
+        if (deel >= 0.9999) {
+          svg.append(svgKnoop('circle', { cx: midX, cy: midY, r: straal, fill: kleurTaart, stroke: '#12184f', 'stroke-width': 3 }));
+        } else {
+          const groot = deel > 0.5 ? 1 : 0;
+          const d = `M ${midX} ${midY} L ${midX + straal * Math.cos(hoek)} ${midY + straal * Math.sin(hoek)} A ${straal} ${straal} 0 ${groot} 1 ${midX + straal * Math.cos(eind)} ${midY + straal * Math.sin(eind)} Z`;
+          svg.append(svgKnoop('path', { d, fill: kleurTaart, stroke: '#12184f', 'stroke-width': 3 }));
+        }
+        hoek = eind;
+      });
+      const legendaX = midX + straal + 40;
+      const regel = g * 1.5;
+      const startY = midY - ((reeks.length - 1) * regel) / 2;
+      reeks.forEach((rij, nummer) => {
+        const y = startY + nummer * regel;
+        svg.append(svgKnoop('rect', { x: legendaX, y: y - g * 0.7, width: g * 0.8, height: g * 0.8, fill: GRAFIEKKLEUREN[nummer % GRAFIEKKLEUREN.length], rx: 4 }));
+        svg.append(tekst(legendaX + g, y, `${rij.naam}: ${getalTekst(rij.waarde)} (${Math.round((rij.waarde / totaal) * 100)}%)`, { anker: 'start', grootte: g * 0.85 }));
+      });
+    } else {
+      const maximum = mooiMaximum(Math.max(...reeks.map((rij) => rij.waarde)));
+      const links = g * 0.6 + String(getalTekst(maximum)).length * g * 0.55;
+      const onder = g * 1.9;
+      const vlakB = breed - links - g * 0.6;
+      const vlakH = hoog - kopHoogte - onder - g * 0.6;
+      const y0 = kopHoogte + g * 0.6 + vlakH;
+      for (let streep = 0; streep <= 4; streep += 1) {
+        const y = y0 - (vlakH * streep) / 4;
+        svg.append(svgKnoop('line', { x1: links, y1: y, x2: links + vlakB, y2: y, stroke: 'rgba(255,255,255,0.35)', 'stroke-width': streep === 0 ? 3 : 1.5 }));
+        svg.append(tekst(links - g * 0.4, y + g * 0.32, getalTekst((maximum * streep) / 4), { anker: 'end', grootte: g * 0.8 }));
+      }
+      const vak = vlakB / reeks.length;
+      const punten = reeks.map((rij, nummer) => ({ x: links + vak * (nummer + 0.5), y: y0 - (rij.waarde / maximum) * vlakH, rij, nummer }));
+      if (voorwerp.soort === 'lijn') {
+        svg.append(svgKnoop('polyline', { points: punten.map((punt) => `${punt.x},${punt.y}`).join(' '), fill: 'none', stroke: GRAFIEKKLEUREN[0], 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+        punten.forEach((punt) => svg.append(svgKnoop('circle', { cx: punt.x, cy: punt.y, r: 9, fill: GRAFIEKKLEUREN[0], stroke: '#12184f', 'stroke-width': 3 })));
+      } else {
+        punten.forEach((punt) => svg.append(svgKnoop('rect', { x: punt.x - vak * 0.3, y: punt.y, width: vak * 0.6, height: Math.max(0, y0 - punt.y), fill: GRAFIEKKLEUREN[punt.nummer % GRAFIEKKLEUREN.length], rx: 4 })));
+      }
+      punten.forEach((punt) => {
+        svg.append(tekst(punt.x, punt.y - g * 0.4, getalTekst(punt.rij.waarde), { grootte: g * 0.85, vet: true }));
+        svg.append(tekst(punt.x, y0 + g * 1.3, punt.rij.naam.length > Math.max(6, vak / (g * 0.5)) ? `${punt.rij.naam.slice(0, Math.max(5, Math.floor(vak / (g * 0.5)) - 1))}…` : punt.rij.naam, { grootte: g * 0.85 }));
+      });
+    }
+    inhoud.replaceChildren(svg);
+  };
+
   const SCHADUWEN = { zacht: 'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45))', sterk: 'drop-shadow(0 16px 28px rgba(0, 0, 0, 0.75))' };
 
-  const VULLERS = { tekst: vulTekst, vorm: vulVorm, beeld: vulBeeld, film: vulFilm, tabel: vulTabel, knop: vulKnop, simulatie: vulSimulatie, timer: vulTimer };
+  const VULLERS = { tekst: vulTekst, vorm: vulVorm, beeld: vulBeeld, film: vulFilm, tabel: vulTabel, knop: vulKnop, simulatie: vulSimulatie, timer: vulTimer, grafiek: vulGrafiek };
 
   const vulObject = (knoop, voorwerp, opties) => {
     knoop.style.left = `${voorwerp.x}px`;
@@ -211,6 +311,10 @@ const PresentatieStage = (() => {
       vulObject(knoop, voorwerp, { ...opties, stap });
       stage.append(knoop);
     });
+    const rand = PresentatieModel.kopVoet(aflevering, aflevering && aflevering.dias ? aflevering.dias.indexOf(dia) : -1);
+    if (rand.kop) stage.append(maak('div', { class: 'pr-rand pr-rand-kop' }, rand.kop));
+    if (rand.voet) stage.append(maak('div', { class: 'pr-rand pr-rand-voet' }, rand.voet));
+    if (rand.nummer) stage.append(maak('div', { class: 'pr-rand pr-rand-nummer' }, rand.nummer));
     const vlak = maak('div', { class: 'pr-vlak' }, stage);
     const houder = maak('div', { class: `pr-vh${opties.stil ? ' pr-vh-stil' : ''}` }, vlak);
     if (!opties.bewerken) zetStap(stage, dia, opties.stap || 0, false);
@@ -225,7 +329,8 @@ const PresentatieStage = (() => {
       const breed = houder.clientWidth;
       const hoog = houder.clientHeight;
       if (!breed || !hoog) return;
-      const schaal = Math.min(breed / BREED, hoog / HOOG);
+      const zoom = Number(houder.dataset.zoom) || 1;
+      const schaal = Math.min(breed / BREED, hoog / HOOG) * zoom;
       vlak.style.width = `${BREED * schaal}px`;
       vlak.style.height = `${HOOG * schaal}px`;
       stage.style.transform = `scale(${schaal})`;

@@ -12,7 +12,33 @@ const QuizMotor = (() => {
 
   const tijd = (seconden) => `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
 
-  const maak = ({ titel, intro, vragen, schudAntwoorden = true, prototype = true }) => ({
+  const hulpBlok = (hulp) =>
+    el(
+      'details',
+      { class: 'spel-hulp' },
+      el('summary', {}, hulp.titel),
+      el('dl', {}, ...hulp.items.flatMap((item) => [el('dt', {}, item.kop), el('dd', {}, item.tekst)])),
+    );
+
+  const kaartBlok = (kaart) => {
+    const basis = document.documentElement.dataset.base || '';
+    const foto = kaart.afbeelding ? el('img', { class: 'spel-kaart-foto', src: `${basis}${kaart.afbeelding}`, alt: '', loading: 'lazy' }) : null;
+    if (foto) foto.addEventListener('error', () => foto.remove(), { once: true });
+    return el(
+      'aside',
+      { class: 'spel-kaart', 'aria-label': `Informatie over ${kaart.naam}` },
+      ...(foto ? [foto] : []),
+      el(
+        'div',
+        { class: 'spel-kaart-tekst' },
+        el('h4', {}, kaart.naam),
+        el('p', { class: 'spel-kaart-soort' }, kaart.soort),
+        el('dl', { class: 'kaart-feiten' }, ...kaart.feiten.map(([kop, waarde]) => el('div', {}, el('dt', {}, kop), el('dd', {}, waarde)))),
+      ),
+    );
+  };
+
+  const maak = ({ titel, intro, vragen, schudAntwoorden = true, prototype = true, hulp = null }) => ({
     titel,
     prototype,
     mount(container, opties) {
@@ -92,6 +118,8 @@ const QuizMotor = (() => {
         paneel.replaceChildren(
           el('div', { class: 'spel-info' }, el('span', {}, `Vraag ${positie + 1} van ${volgorde.length}`), tijdveld),
           el('h3', { class: 'spel-vraag' }, vraag.vraag),
+          ...(vraag.kaart ? [kaartBlok(vraag.kaart)] : []),
+          ...(hulp ? [hulpBlok(hulp)] : []),
           el('div', { class: 'spel-antwoorden' }, ...knoppen),
           feedback,
           volgende,

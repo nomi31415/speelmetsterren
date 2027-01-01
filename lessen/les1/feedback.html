@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="leerling" data-pagina="sectie" data-les="1" data-sectie="feedback">
-  <main id="les-inhoud" class="artikel les-inhoud">
+  <main id="les-inhoud" class="artikel les-inhoud fb-pagina">
     <h1>Feedback</h1>
     <p class="intro">Je bent bijna klaar. Hoe vond je de les? Jouw mening helpt ons om de lessen nog leuker te maken. Vul alle vakjes in.</p>
 
@@ -33,14 +33,18 @@
         </div>
       </fieldset>
 
-      <label class="stap-label" for="fb-tekst">Wat vond je van de les? Vertel het ons.</label>
-      <textarea id="fb-tekst" class="veld" maxlength="500" rows="4" required aria-describedby="fb-teller fb-fout" placeholder="Wat vond je leuk? Wat was moeilijk? Wat kan beter?"></textarea>
-      <p id="fb-teller" class="fb-teller">0 van 500 tekens</p>
+      <div class="fb-veld">
+        <label class="stap-label" for="fb-tekst">Wat vond je van de les? Vertel het ons.</label>
+        <textarea id="fb-tekst" class="veld" maxlength="500" rows="4" required aria-describedby="fb-teller fb-fout" placeholder="Wat vond je leuk? Wat was moeilijk? Wat kan beter?"></textarea>
+        <p id="fb-teller" class="fb-teller">0 van 500 tekens</p>
+      </div>
 
-      <label class="stap-label" for="fb-vraag">Wat zou je nog meer willen weten?</label>
-      <textarea id="fb-vraag" class="veld" maxlength="500" rows="4" required aria-describedby="fb-vraag-teller fb-fout" placeholder="Over de zon, de planeten, het heelal of iets anders"></textarea>
-      <p id="fb-vraag-teller" class="fb-teller">0 van 500 tekens</p>
-      <p class="fb-privacy">Je docent kan je bericht lezen, zodat er met jouw feedback rekening kan worden gehouden in de volgende les! </p>
+      <div class="fb-veld">
+        <label class="stap-label" for="fb-vraag">Wat zou je nog meer willen weten?</label>
+        <textarea id="fb-vraag" class="veld" maxlength="500" rows="4" required aria-describedby="fb-vraag-teller fb-fout" placeholder="Over de zon, de planeten, het heelal of iets anders"></textarea>
+        <p id="fb-vraag-teller" class="fb-teller">0 van 500 tekens</p>
+      </div>
+      <p class="fb-privacy">Je docent kan je bericht lezen. Schrijf daarom geen persoonlijke dingen op, zoals je adres of telefoonnummer.</p>
 
       <p id="fb-fout" class="melding fout" role="alert" hidden></p>
       <button class="knop knop-groot" type="submit">Versturen</button>

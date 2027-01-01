@@ -481,9 +481,9 @@
 
     const atmosfeerMateriaal = (kleur) =>
       new THREE.ShaderMaterial({
-        uniforms: { kleur: { value: new THREE.Color(kleur[0], kleur[1], kleur[2]) } },
+        uniforms: { kleur: { value: new THREE.Color(kleur[0], kleur[1], kleur[2]) }, helder: { value: 1 } },
         vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 kleur; varying vec3 vN; void main(){ float s = pow(max(0.0, 0.62 - dot(vN, vec3(0.0, 0.0, 1.0))), 4.0) * 1.1; gl_FragColor = vec4(kleur, 1.0) * s; }',
+        fragmentShader: 'uniform vec3 kleur; uniform float helder; varying vec3 vN; void main(){ float s = pow(max(0.0, 0.62 - dot(vN, vec3(0.0, 0.0, 1.0))), 4.0) * 1.1; gl_FragColor = vec4(kleur, 1.0) * s * helder; }',
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         transparent: true,
@@ -540,6 +540,8 @@
       const bol = new THREE.Mesh(new THREE.SphereGeometry(definitie.straal, 64, 48), materiaal);
       kantel.add(bol);
 
+      let randMateriaal = null;
+      let ringMateriaal = null;
       let wolken = null;
       if (definitie.wolken) {
         wolken = new THREE.Mesh(
@@ -552,6 +554,7 @@
       if (definitie.atmosfeer) {
         const rand = new THREE.Mesh(new THREE.SphereGeometry(definitie.straal * 1.09, 48, 32), atmosfeerMateriaal(definitie.atmosfeer));
         groep.add(rand);
+        randMateriaal = rand.material;
       }
 
       if (definitie.ring) {
@@ -570,11 +573,12 @@
         );
         ring.rotation.x = Math.PI / 2 - 0.1;
         kantel.add(ring);
+        ringMateriaal = ring.material;
       }
 
       scene.add(groep);
       const manen = maakManen(definitie, kantel);
-      return { definitie, positie, bol, wolken, manen };
+      return { definitie, positie, bol, wolken, manen, randMateriaal, ringMateriaal };
     });
 
     DEFINITIES.forEach((definitie, index) => {
@@ -649,17 +653,6 @@
       plaats(breedte, hoogte);
     };
 
-    const stopCoordinaat = (g) => {
-      const m = g - 0.5;
-      const laag = Math.floor(m);
-      const deel = m - laag;
-      let s;
-      if (deel < 0.2) s = laag;
-      else if (deel > 0.8) s = laag + 1;
-      else s = laag + Scrollverhaal.glad((deel - 0.2) / 0.6);
-      return Math.min(planeten.length, Math.max(0, s));
-    };
-
     const tijdelijk = new THREE.Quaternion();
     let huidig = 0;
     let doel = 0;
@@ -691,7 +684,32 @@
       kaarten.forEach((kaart, index) => kaart.classList.toggle('actief', Math.abs(s - index) < 0.2));
     };
 
+    const MIST = new THREE.Color(0.5, 0.58, 0.86);
+    const VAAG_MIN = 0.2;
+    const VAAG_DOORZICHT = 0.6;
+
+    const maakVaag = () => {
+      planeten.forEach((planeet, index) => {
+        const voor = index + 1 - huidig;
+        const deel = voor <= 0.3 ? 0 : voor < 1 ? (0.5 * (voor - 0.3)) / 0.7 : Math.min(1, 0.5 + 0.22 * (voor - 1));
+        const helder = 1 - (1 - VAAG_MIN) * deel;
+        const mist = 0.55 * deel;
+        const zet = (materiaal) => {
+          if (!materiaal || !materiaal.color) return;
+          materiaal.color.setScalar(helder);
+          materiaal.color.lerp(MIST, mist * 0.4);
+          materiaal.transparent = true;
+          materiaal.opacity = 1 - VAAG_DOORZICHT * deel;
+        };
+        zet(planeet.bol.material);
+        zet(planeet.ringMateriaal);
+        if (planeet.wolken) zet(planeet.wolken.material);
+        if (planeet.randMateriaal) planeet.randMateriaal.uniforms.helder.value = 1 - 0.8 * deel;
+      });
+    };
+
     const teken = (dt) => {
+      maakVaag();
       planeten.forEach((planeet) => {
         planeet.bol.rotation.y += dt * planeet.definitie.snelheid;
         if (planeet.wolken) planeet.wolken.rotation.y += dt * (planeet.definitie.snelheid * 1.35);
@@ -745,12 +763,14 @@
     const verhaal = Scrollverhaal.volg({
       kaarten,
       anker: () => (Scrollverhaal.staand() ? 0.7 : 0.55),
-      bijwerken: ({ t }) => {
-        let k = 0;
-        for (let i = 0; i < t.length; i += 1) {
-          if (t[i] >= 0) k = i;
+      bijwerken: ({ lijn, vlakken }) => {
+        const zone = window.innerHeight * 0.26;
+        let s = 0;
+        for (let i = 0; i < vlakken.length - 1; i += 1) {
+          const grens = (vlakken[i].bottom + vlakken[i + 1].top) / 2;
+          s += Scrollverhaal.glad(Scrollverhaal.begrens((lijn - (grens - zone)) / (2 * zone)));
         }
-        doel = stopCoordinaat(k + t[k]);
+        doel = Math.min(planeten.length, Math.max(0, s));
         vervaag();
         wekLus();
       },

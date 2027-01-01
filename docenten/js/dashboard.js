@@ -1,5 +1,5 @@
 (() => {
-  const BEHEERDER_EMAIL = 'naomimentink@icloud.com';
+  const BEHEERDER_EMAIL = 'beheerder@speelmetsterren.nl';
   const pagina = document.body.dataset.pagina;
   const ALGEMENE_FOUT = 'Er ging iets mis. Probeer het zo nog eens.';
   const TOEGANG = {
@@ -306,55 +306,209 @@
     });
   };
 
-  const sectiePaneel = (klas, rijen) => {
+  const sectiePaneel = (klas, rijen, alleKlassen, opnieuwLaden) => {
     const melding = el('p', { class: 'melding', role: 'status', hidden: true });
+    const sleutel = (les, slug) => `${les}/${slug}`;
+    const eigen = (les, slug) => (rijen.has(sleutel(les, slug)) ? rijen.get(sleutel(les, slug)) : null);
 
-    const lessen = LESSEN.map((les) =>
-      el(
-        'div',
+    const sectieOpen = (les, slug) => {
+      const positie = les.secties.findIndex((sectie) => sectie.slug === slug);
+      const waarde = eigen(les.nummer, slug);
+      return waarde === null ? positie === 0 : waarde;
+    };
+
+    const kinderen = (les, sectie) => [
+      ...Manifest.extras(les.nummer)
+        .filter((extra) => extra.ouders.includes(sectie.slug))
+        .map((extra) => ({ slug: Manifest.extraSlug(extra), titel: extra.titel, soort: extra.soort === 'spel' ? 'Spel' : 'Verdieping' })),
+      ...Manifest.ingebouwdeSpellen(les.nummer)
+        .filter((spel) => spel.sectie === sectie.slug)
+        .map((spel) => ({ slug: Manifest.spelSlug(spel), titel: spel.titel, soort: 'Spel' })),
+    ];
+
+    const boom = LESSEN.map((les) => ({
+      les,
+      delen: les.secties.map((sectie) => ({ sectie, kinderen: kinderen(les, sectie) })),
+    }));
+
+    const eigenStand = (les, slug) => eigen(les.nummer, slug) !== false;
+    const kindOpen = (les, deel, kind) => sectieOpen(les, deel.sectie.slug) && eigenStand(les, kind.slug);
+
+    const knoppen = [];
+    const ververs = () => knoppen.forEach((voerUit) => voerUit());
+
+    const rij = ({ niveau, titel, soort, staat, uitgeschakeld, bij }) => {
+      const knop = el(
+        'button',
+        { class: `bh-rij bh-niveau-${niveau}${soort ? ` bh-rij-${soort.toLowerCase()}` : ''}`, type: 'button', role: 'checkbox', 'aria-checked': 'false' },
+        el('span', { class: 'bh-vakje', 'aria-hidden': 'true' }),
+        el('span', { class: 'bh-titel' }, titel),
+        ...(soort ? [el('span', { class: `bh-soort bh-soort-${soort.toLowerCase()}` }, soort)] : []),
+      );
+      knoppen.push(() => {
+        knop.setAttribute('aria-checked', staat());
+        knop.disabled = Boolean(uitgeschakeld && uitgeschakeld());
+      });
+      knop.addEventListener('click', async () => {
+        knop.disabled = true;
+        const gelukt = await bij(staat() !== 'true');
+        if (gelukt) ververs();
+        else knop.disabled = false;
+      });
+      return el('li', {}, knop);
+    };
+
+    const opslaan = async (ruweItems, klasIds, tekst) => {
+      const items = [...new Map(ruweItems.map((item) => [sleutel(item.lesson, item.slug), item])).values()];
+      const { error } = await db.rpc('set_sections_bulk', { p_class_ids: klasIds, p_items: items });
+      if (error) {
+        zetMelding(melding, 'Opslaan is niet gelukt. Probeer het opnieuw.', 'fout');
+        return false;
+      }
+      if (klasIds.includes(klas.id)) items.forEach((item) => rijen.set(sleutel(item.lesson, item.slug), item.open));
+      zetMelding(melding, tekst, 'succes');
+      return true;
+    };
+
+    const alleItems = (les, open) => [
+      ...les.secties.map((sectie) => ({ lesson: les.nummer, slug: sectie.slug, open })),
+      ...boom
+        .find((tak) => tak.les === les)
+        .delen.flatMap((deel) => deel.kinderen.map((kind) => ({ lesson: les.nummer, slug: kind.slug, open }))),
+    ];
+
+    const stand = (waarden) => {
+      if (waarden.every(Boolean)) return 'true';
+      if (waarden.some(Boolean)) return 'mixed';
+      return 'false';
+    };
+
+    const lesTak = ({ les, delen }) => {
+      const lesWaarden = () => delen.flatMap((deel) => [sectieOpen(les, deel.sectie.slug), ...deel.kinderen.map((kind) => kindOpen(les, deel, kind))]);
+
+      const delenLijst = delen.map((deel) => {
+        const kinderLijst = deel.kinderen.map((kind) =>
+          rij({
+            niveau: 2,
+            titel: kind.titel,
+            soort: kind.soort,
+            staat: () => String(kindOpen(les, deel, kind)),
+            uitgeschakeld: () => !sectieOpen(les, deel.sectie.slug),
+            bij: (open) => opslaan([{ lesson: les.nummer, slug: kind.slug, open }], [klas.id], `${kind.titel}: ${open ? 'open' : 'dicht'} voor deze klas.`),
+          }),
+        );
+        return el(
+          'li',
+          {},
+          el(
+            'ul',
+            { class: 'bh-boom' },
+            rij({
+              niveau: 1,
+              titel: deel.sectie.titel,
+              staat: () => String(sectieOpen(les, deel.sectie.slug)),
+              bij: (open) => opslaan([{ lesson: les.nummer, slug: deel.sectie.slug, open }], [klas.id], `${deel.sectie.titel}: ${open ? 'open' : 'dicht'} voor deze klas.`),
+            }),
+            ...(kinderLijst.length ? [el('li', {}, el('ul', { class: 'bh-boom' }, ...kinderLijst))] : []),
+          ),
+        );
+      });
+
+      return el(
+        'li',
         {},
-        el('h4', { style: 'margin: 0.75rem 0 0.25rem' }, `Les ${les.nummer}: ${les.titel}`),
         el(
           'ul',
-          { class: 'sectie-lijst' },
-          ...les.secties.map((sectie, positie) => {
-            const sleutel = `${les.nummer}/${sectie.slug}`;
-            const open = rijen.has(sleutel) ? rijen.get(sleutel) : positie === 0;
-            const vak = el('input', { type: 'checkbox', checked: open });
-            vak.addEventListener('change', async () => {
-              vak.disabled = true;
-              const { error } = await db.rpc('set_section_access', {
-                p_class_id: klas.id,
-                p_lesson_number: les.nummer,
-                p_section_slug: sectie.slug,
-                p_open: vak.checked,
-              });
-              vak.disabled = false;
-              if (error) {
-                vak.checked = !vak.checked;
-                zetMelding(melding, 'Opslaan is niet gelukt. Probeer het opnieuw.', 'fout');
-                return;
-              }
-              rijen.set(sleutel, vak.checked);
-              zetMelding(melding, `${sectie.titel}: ${vak.checked ? 'open' : 'gesloten'} voor deze klas.`, 'succes');
-            });
-            return el('li', {}, el('label', { class: 'schakelaar' }, vak, el('span', {}, `${positie + 1}. ${sectie.titel}`)));
+          { class: 'bh-boom' },
+          rij({
+            niveau: 0,
+            titel: `Les ${les.nummer}: ${les.titel}`,
+            staat: () => stand(lesWaarden()),
+            bij: (open) => opslaan(alleItems(les, open), [klas.id], `Les ${les.nummer}: ${open ? 'alles open' : 'alles dicht'} voor deze klas.`),
           }),
+          el('li', {}, el('ul', { class: 'bh-boom' }, ...delenLijst)),
         ),
-      ),
-    );
+      );
+    };
 
-    return el(
+    const bordRij = rij({
+      niveau: 0,
+      titel: 'Scorebord voor deze klas',
+      staat: () => String(klas.scoreboard_enabled !== false),
+      bij: async (open) => {
+        const { data, error } = await db.rpc('set_class_scoreboard', { p_class_id: klas.id, p_enabled: open });
+        if (error || data !== true) {
+          zetMelding(melding, 'Opslaan is niet gelukt. Probeer het opnieuw.', 'fout');
+          return false;
+        }
+        klas.scoreboard_enabled = open;
+        zetMelding(melding, open ? 'Het scorebord staat aan voor deze klas.' : 'Het scorebord staat uit voor deze klas.', 'succes');
+        return true;
+      },
+    });
+    bordRij.classList.add('bh-bord');
+
+    const anderen = alleKlassen.filter((andere) => andere.id !== klas.id);
+    let overnemen = null;
+    if (anderen.length) {
+      overnemen = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Deze instellingen voor al mijn klassen gebruiken');
+      overnemen.addEventListener('click', async () => {
+        const zeker = await modal({
+          titel: 'Instellingen overnemen?',
+          tekst: `Alle lessen, onderdelen, verdiepingen en spellen krijgen in je andere ${anderen.length === 1 ? 'klas' : `${anderen.length} klassen`} dezelfde stand als in klas ${klas.name}.`,
+          bevestigTekst: 'Ja, overnemen',
+        });
+        if (!zeker) return;
+        const items = boom.flatMap(({ les, delen }) =>
+          delen.flatMap((deel) => [
+            { lesson: les.nummer, slug: deel.sectie.slug, open: sectieOpen(les, deel.sectie.slug) },
+            ...deel.kinderen.map((kind) => ({ lesson: les.nummer, slug: kind.slug, open: eigenStand(les, kind.slug) })),
+          ]),
+        );
+        overnemen.disabled = true;
+        const gelukt = await opslaan(items, anderen.map((andere) => andere.id), `De instellingen van ${klas.name} zijn overgenomen door je andere klassen.`);
+        overnemen.disabled = false;
+        if (gelukt) await opnieuwLaden();
+      });
+    }
+
+    const alleLessen = (open) => boom.flatMap(({ les }) => alleItems(les, open));
+    const toegangKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Volledige toegang: alles openen');
+    const dichtKnop = el('button', { class: 'knop knop-secundair', type: 'button' }, 'Alles sluiten');
+    const zetAlles = (knop, open, tekst) =>
+      knop.addEventListener('click', async () => {
+        toegangKnop.disabled = true;
+        dichtKnop.disabled = true;
+        const gelukt = await opslaan(alleLessen(open), [klas.id], tekst);
+        toegangKnop.disabled = false;
+        dichtKnop.disabled = false;
+        if (gelukt) ververs();
+      });
+    zetAlles(toegangKnop, true, `Klas ${klas.name} heeft nu volledige toegang tot alle lessen.`);
+    zetAlles(dichtKnop, false, `Alle lessen zijn dicht voor klas ${klas.name}.`);
+
+    const samenvatting = el('span', { class: 'bh-samenvatting' });
+    knoppen.push(() => {
+      const open = boom.flatMap(({ les }) => les.secties.filter((sectie) => sectieOpen(les, sectie.slug))).length;
+      const totaal = boom.reduce((som, { les }) => som + les.secties.length, 0);
+      samenvatting.textContent = `${open} van ${totaal} onderdelen open`;
+    });
+
+    const paneel = el(
       'details',
-      { class: 'sectie-paneel' },
-      el('summary', {}, 'Onderdelen openen en sluiten'),
-      el('p', { class: 'hint' }, 'Leerlingen zien alleen de onderdelen die hier open staan. Standaard is alleen het eerste onderdeel open.'),
-      ...lessen,
+      { class: 'sectie-paneel bh-paneel' },
+      el('summary', {}, el('span', { class: 'bh-samenvatting-tekst' }, 'Lessen en onderdelen openen en sluiten'), samenvatting),
+      el('p', { class: 'hint' }, 'Klik op een vakje om iets te openen of te sluiten. Leerlingen zien alleen wat open staat. Bij het scorebord zien leerlingen de beste scores van hun klas met voornaam en initiaal. Sluit je een onderdeel, dan gaan de verdiepingen en spellen eronder ook dicht.'),
+      el('div', { class: 'bh-snel' }, toegangKnop, dichtKnop),
+      el('ul', { class: 'bh-boom bh-wortel' }, bordRij, ...boom.map(lesTak)),
+      ...(overnemen ? [el('div', { class: 'bh-voet' }, overnemen)] : []),
       melding,
     );
+    ververs();
+    return paneel;
   };
 
-  const klasKaart = (klas, rijen, opnieuwLaden) => {
+  const klasKaart = (klas, rijen, opnieuwLaden, alleKlassen) => {
     const aantal = (klas.students && klas.students[0] && klas.students[0].count) || 0;
     const melding = el('p', { class: 'melding', role: 'status', hidden: true });
     const naamKop = el('h3', {}, klas.name);
@@ -470,13 +624,13 @@
       el('p', { class: 'hint' }, 'Geef deze code aan je leerlingen; hiermee loggen ze in tijdens de les.'),
       el('label', { class: 'veldlabel', for: selectId }, 'Toegang'),
       select,
-      sectiePaneel(klas, rijen),
+      sectiePaneel(klas, rijen, alleKlassen, opnieuwLaden),
       el(
         'div',
         { class: 'acties' },
         nieuweCodeKnop,
         hernoemKnop,
-        el('a', { class: 'knop knop-secundair', href: `voortgang.html?klas=${klas.id}` }, 'Voortgang bekijken'),
+        el('a', { class: 'knop knop-secundair', href: `voortgang.html?klas=${klas.id}` }, 'Leerlingen bekijken'),
         el('a', { class: 'knop', href: `../leerling.html?voorbeeld=${klas.id}`, target: '_blank', rel: 'noopener' }, 'Bekijk als leerling'),
         verwijderKnop,
       ),
@@ -501,7 +655,7 @@
       const [klassen, toegang] = await Promise.all([
         db
           .from('classes')
-          .select('id, name, code, access_level, created_at, students(count)')
+          .select('id, name, code, access_level, scoreboard_enabled, created_at, students(count)')
           .order('created_at', { ascending: false }),
         db.from('section_access').select('class_id, lesson_number, section_slug, is_open'),
       ]);
@@ -521,7 +675,7 @@
 
       status.className = 'melding';
       status.textContent = klassen.data.length ? '' : 'Je hebt nog geen klassen. Maak hierboven je eerste klas aan.';
-      lijst.replaceChildren(...klassen.data.map((klas) => klasKaart(klas, perKlas[klas.id] || new Map(), laden)));
+      lijst.replaceChildren(...klassen.data.map((klas) => klasKaart(klas, perKlas[klas.id] || new Map(), laden, klassen.data)));
     };
 
     formulier.addEventListener('submit', async (event) => {
@@ -659,10 +813,79 @@
     return el('div', {}, ...delen);
   };
 
-  const leerlingRijen = (leerling) => {
+  const sterrenSamenvatting = (leerling, toegang) => {
+    const bekeken = new Set((leerling.viewed_pages || []).map((rij) => rij.page_key));
+    const spellen = [];
+    spelStand(leerling.game_results || []).forEach((waarde, id) => {
+      spellen.push({ game_id: id, best_score: waarde.beste.score, max_score: waarde.beste.max_score });
+    });
+    const regels = LESSEN.map((les) => {
+      const isOpen = (slug) => (toegang.has(`${les.nummer}/${slug}`) ? toegang.get(`${les.nummer}/${slug}`) : Manifest.standaardOpen(les.nummer, slug));
+      const lesToegang = new Map();
+      toegang.forEach((waarde, naam) => {
+        if (naam.startsWith(`${les.nummer}/`)) lesToegang.set(naam.slice(naam.indexOf('/') + 1), waarde);
+      });
+      const uitkomst = Sterren.bereken({ les: les.nummer, isOpen, bekeken, spellen, toegang: lesToegang });
+      return uitkomst.lezen.totaal ? el('div', { class: 'ster-regel' }, el('span', {}, `Les ${les.nummer}`), Sterren.rij(uitkomst.sterren, 'sterren sterren-klein')) : null;
+    }).filter(Boolean);
+    return el('div', {}, ...regels);
+  };
+
+  const naamUitTekst = (tekst) => {
+    const delen = tekst.trim().split(/\s+/);
+    return { voornaam: delen[0] || '', initialen: delen.slice(1).join('').replace(/[^\p{L}]/gu, '').slice(0, 3) };
+  };
+
+  const leerlingActies = (leerling, herlaad) => {
+    const melding = el('p', { class: 'melding', role: 'status', hidden: true });
+    const hernoem = el('button', { class: 'knop knop-secundair knop-klein', type: 'button' }, 'Naam wijzigen');
+    const verwijder = el('button', { class: 'knop knop-secundair knop-klein', type: 'button' }, 'Leerling verwijderen');
+
+    hernoem.addEventListener('click', async () => {
+      const nieuw = await modal({
+        titel: 'Naam wijzigen',
+        tekst: `Geef ${leerling.name} een nieuwe naam. Schrijf een voornaam, en eventueel een initiaal erachter, bijvoorbeeld Sam K.`,
+        invoer: { waarde: leerling.name, label: 'Nieuwe naam van de leerling' },
+        bevestigTekst: 'Opslaan',
+      });
+      if (!nieuw || nieuw === leerling.name) return;
+      const { voornaam, initialen } = naamUitTekst(nieuw);
+      const { error } = await db.rpc('rename_student', { p_student_id: leerling.id, p_first_name: voornaam, p_initials: initialen });
+      if (error) {
+        const tekst = /naam_bestaat/.test(error.message)
+          ? 'Deze naam bestaat al in de klas. Voeg een initiaal toe, bijvoorbeeld Sam K.'
+          : /ongeldige_naam/.test(error.message)
+            ? 'Deze naam kan niet. Gebruik alleen letters, maximaal 20.'
+            : 'Naam wijzigen is niet gelukt. Probeer het opnieuw.';
+        zetMelding(melding, tekst, 'fout');
+        return;
+      }
+      await herlaad();
+    });
+
+    verwijder.addEventListener('click', async () => {
+      const zeker = await modal({
+        titel: 'Leerling verwijderen?',
+        tekst: `Weet je zeker dat je ${leerling.name} wilt verwijderen? Alle voortgang en scores van deze leerling verdwijnen. Dit kan niet ongedaan worden gemaakt.`,
+        bevestigTekst: 'Verwijderen',
+        gevaar: true,
+      });
+      if (!zeker) return;
+      const { error } = await db.rpc('delete_student', { p_student_id: leerling.id });
+      if (error) {
+        zetMelding(melding, 'Verwijderen is niet gelukt. Probeer het opnieuw.', 'fout');
+        return;
+      }
+      await herlaad();
+    });
+
+    return el('div', {}, el('div', { class: 'acties' }, hernoem, verwijder), melding);
+  };
+
+  const leerlingRijen = (leerling, context) => {
     const detailId = `details-${leerling.id}`;
     const knop = el('button', { class: 'tabel-knop', type: 'button', 'aria-expanded': 'false', 'aria-controls': detailId }, leerling.name);
-    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '4' }, resultatenDetail(leerling)));
+    const detail = el('tr', { id: detailId, hidden: true }, el('td', { colspan: '5' }, resultatenDetail(leerling), leerlingActies(leerling, context.herlaad)));
 
     knop.addEventListener('click', () => {
       const open = knop.getAttribute('aria-expanded') === 'true';
@@ -676,6 +899,7 @@
         {},
         el('td', {}, knop),
         el('td', {}, lesSamenvatting(leerling)),
+        el('td', {}, sterrenSamenvatting(leerling, context.toegang)),
         el('td', {}, spelSamenvatting(leerling)),
         el('td', {}, gemiddeldeScore(leerling)),
       ),
@@ -716,30 +940,33 @@
       const dezeAanvraag = ++aanvraag;
       inhoud.replaceChildren(el('p', { class: 'melding' }, 'Even laden…'));
 
-      const { data, error: fout } = await db
-        .from('students')
-        .select(
-          'id, name, created_at, game_results(id, lesson_number, game_id, score, max_score, duration_seconds, created_at), lesson_completion(lesson_number, sections_done, sections_total, completed_at), viewed_pages(page_key)',
-        )
-        .eq('class_id', klasId)
-        .order('name');
+      const [leerlingen, toegangAntwoord] = await Promise.all([
+        db
+          .from('students')
+          .select(
+            'id, name, created_at, game_results(id, lesson_number, game_id, score, max_score, duration_seconds, created_at), lesson_completion(lesson_number, sections_done, sections_total, completed_at), viewed_pages(page_key)',
+          )
+          .eq('class_id', klasId)
+          .order('name'),
+        db.from('section_access').select('lesson_number, section_slug, is_open').eq('class_id', klasId),
+      ]);
 
       if (dezeAanvraag !== aanvraag) return;
 
-      if (fout) {
+      if (leerlingen.error || toegangAntwoord.error) {
         inhoud.replaceChildren(el('p', { class: 'melding fout' }, ALGEMENE_FOUT));
         return;
       }
 
+      const data = leerlingen.data;
       if (!data.length) {
         inhoud.replaceChildren(el('p', { class: 'melding' }, 'Er hebben zich nog geen leerlingen aangemeld in deze klas.'));
         return;
       }
 
-      const rijen = [];
-      data.forEach((leerling) => {
-        leerlingRijen(leerling).forEach((rij) => rijen.push(rij));
-      });
+      const toegang = new Map(toegangAntwoord.data.map((rij) => [`${rij.lesson_number}/${rij.section_slug}`, rij.is_open]));
+      const context = { toegang, herlaad: () => toon(klasId) };
+      const rijen = data.flatMap((leerling) => leerlingRijen(leerling, context));
 
       inhoud.replaceChildren(
         el(
@@ -762,6 +989,7 @@
                 {},
                 el('th', { scope: 'col' }, 'Leerling'),
                 el('th', { scope: 'col' }, 'Lessen'),
+                el('th', { scope: 'col' }, 'Sterren'),
                 el('th', { scope: 'col' }, 'Spelletjes'),
                 el('th', { scope: 'col' }, 'Gemiddelde beste score'),
               ),
@@ -774,81 +1002,6 @@
 
     keuze.addEventListener('change', () => toon(keuze.value));
     await toon(keuze.value);
-  };
-
-  const lesKaart = (les, beheerder) => {
-    if (!beheerder) {
-      return el(
-        'article',
-        { class: 'kaart' },
-        el('h2', {}, les.title),
-        el('p', { class: 'lestekst' }, les.teaching_guide || 'Er zijn nog geen aanwijzingen voor deze les.'),
-      );
-    }
-
-    const titelId = `titel-${les.lesson_number}`;
-    const uitlegId = `uitleg-${les.lesson_number}`;
-    const titel = el('input', { id: titelId, class: 'veld', type: 'text', maxlength: '200', value: les.title });
-    const uitleg = el('textarea', { id: uitlegId, class: 'veld' });
-    uitleg.value = les.teaching_guide;
-    const melding = el('p', { class: 'melding', role: 'status', hidden: true });
-    const formulier = el(
-      'form',
-      { novalidate: true },
-      el('label', { class: 'veldlabel', for: titelId }, 'Titel van de les'),
-      titel,
-      el('label', { class: 'veldlabel', for: uitlegId, style: 'margin-top: 1rem' }, 'Uitleg hoe je de les geeft'),
-      uitleg,
-      el('p', {}, el('button', { class: 'knop', type: 'submit' }, 'Opslaan')),
-      melding,
-    );
-
-    formulier.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const nieuweTitel = titel.value.trim();
-      if (!nieuweTitel) {
-        zetMelding(melding, 'De titel mag niet leeg zijn.', 'fout');
-        titel.focus();
-        return;
-      }
-
-      const knop = verzendKnop(event, formulier);
-      knop.disabled = true;
-      const { data, error } = await db
-        .from('lesson_content')
-        .update({ title: nieuweTitel, teaching_guide: uitleg.value })
-        .eq('lesson_number', les.lesson_number)
-        .select('lesson_number');
-      knop.disabled = false;
-
-      if (error || !data || !data.length) {
-        zetMelding(melding, 'Opslaan is niet gelukt. Alleen de beheerder mag lessen aanpassen.', 'fout');
-        return;
-      }
-      zetMelding(melding, 'Opgeslagen.', 'succes');
-    });
-
-    return el('article', { class: 'kaart' }, el('h2', {}, `Les ${les.lesson_number}`), formulier);
-  };
-
-  const initLessen = async () => {
-    const sessie = await vereisSessie();
-    initKop(sessie);
-
-    const lijst = document.getElementById('lessen-lijst');
-    const [beheerderAntwoord, lessenAntwoord] = await Promise.all([
-      db.rpc('is_admin'),
-      db.from('lesson_content').select('lesson_number, title, teaching_guide').order('lesson_number'),
-    ]);
-
-    if (lessenAntwoord.error) {
-      lijst.replaceChildren(el('p', { class: 'melding fout' }, ALGEMENE_FOUT));
-      return;
-    }
-
-    const beheerder = beheerderAntwoord.data === true;
-    document.getElementById('lessen-uitleg').hidden = beheerder;
-    lijst.replaceChildren(...lessenAntwoord.data.map((les) => lesKaart(les, beheerder)));
   };
 
   const initUitleg = async () => {
@@ -997,7 +1150,6 @@
     feedback: initFeedback,
     dashboard: initDashboard,
     voortgang: initVoortgang,
-    lessen: initLessen,
     uitleg: initUitleg,
   };
 

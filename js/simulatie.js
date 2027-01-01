@@ -1013,6 +1013,20 @@
       { passive: false },
     );
 
+    const zoomStap = (factor) => {
+      cameraDoel.afstand = begrens(cameraDoel.afstand * factor, CAMERA_MIN, CAMERA_MAX);
+    };
+    const zoomIn = document.getElementById('sb-zoom-in');
+    const zoomUit = document.getElementById('sb-zoom-uit');
+    const zoomReset = document.getElementById('sb-zoom-reset');
+    if (zoomIn) zoomIn.addEventListener('click', () => zoomStap(0.8));
+    if (zoomUit) zoomUit.addEventListener('click', () => zoomStap(1.25));
+    if (zoomReset) {
+      zoomReset.addEventListener('click', () => {
+        Object.assign(cameraDoel, { hoek: 0.6, hoogte: 0.95, afstand: kijkNaar === 'aarde' ? 8.5 : 58 });
+      });
+    }
+
     doek.addEventListener('keydown', (gebeurtenis) => {
       const toets = gebeurtenis.key;
       if (toets === 'ArrowLeft') cameraDoel.hoek += 0.12;

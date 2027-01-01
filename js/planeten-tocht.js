@@ -63,10 +63,11 @@ window.PlanetenTocht = {
     });
   };
 
-  const sterkte = (t) => {
-    if (t <= 0 || t >= 1) return 0;
-    const op = Scrollverhaal.glad(Scrollverhaal.begrens(t / 0.2));
-    const neer = Scrollverhaal.glad(Scrollverhaal.begrens((1 - t) / 0.2));
+  const sterkte = (vlak, lijn) => {
+    if (lijn <= vlak.top || lijn >= vlak.bottom) return 0;
+    const zone = Math.min(window.innerHeight * 0.3, vlak.height / 2);
+    const op = Scrollverhaal.glad(Scrollverhaal.begrens((lijn - vlak.top) / zone));
+    const neer = Scrollverhaal.glad(Scrollverhaal.begrens((vlak.bottom - lijn) / zone));
     return Math.min(op, neer);
   };
 
@@ -79,12 +80,16 @@ window.PlanetenTocht = {
 
   const teken = (waarden) => {
     const meest = Math.max.apply(null, [0].concat(waarden));
-    const anderen = 0.92 - 0.62 * meest;
+    const anderen = 0.8 - 0.5 * meest;
 
     zet(lichamen[0], lichamen[0].rij.x, lichamen[0].rij.y, lichamen[0].rij.d, 0.96 - 0.66 * meest, 1);
 
+    const aandacht = meest > 0.01 ? waarden.indexOf(meest) : -1;
+
     planeten.forEach((lichaam, index) => {
       const deel = waarden[index];
+      const stap = index - aandacht;
+      lichaam.knoop.style.filter = stap > 0 && deel < 0.01 ? `blur(${Math.min(2.4, 0.5 + 0.35 * stap).toFixed(2)}px) saturate(${Math.max(0.3, 0.8 - 0.1 * stap).toFixed(2)}) brightness(${Math.max(0.55, 0.9 - 0.06 * stap).toFixed(2)})` : '';
       zet(
         lichaam,
         Scrollverhaal.mix(lichaam.rij.x, indeling.focus.x, deel),
@@ -124,7 +129,7 @@ window.PlanetenTocht = {
   const verhaal = Scrollverhaal.volg({
     kaarten,
     anker: () => (Scrollverhaal.staand() ? 0.7 : 0.55),
-    bijwerken: ({ t }) => teken(t.map(sterkte)),
+    bijwerken: ({ lijn, vlakken }) => teken(vlakken.map((vlak) => sterkte(vlak, lijn))),
   });
 
   window.addEventListener('resize', () => {
